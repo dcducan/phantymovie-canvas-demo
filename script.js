@@ -1003,6 +1003,19 @@ const state = {
   workflowModelChatRenaming: false,
   workflowModelChatDraft: "",
   workflowModelChatAttachments: [],
+  workflowModelChatErrors: [],
+  workflowModelChatKnownMaterials: [],
+  workflowModelChatRoleRequests: {},
+  workflowModelChatParkedOpen: false,
+  workflowModelChatReferencesOpen: false,
+  workflowModelChatReferencesPinned: false,
+  workflowModelChatModelByType: {},
+  workflowModelChatDraftVersion: 0,
+  workflowModelChatPendingUploads: 0,
+  workflowModelChatUploadSequence: 0,
+  workflowModelChatMaterialModeVersion: 0,
+  workflowModelChatUploadRole: "reference",
+  workflowModelChatExtensionDirection: "after",
   workflowModelChatUploadMenuOpen: false,
   workflowModelChatMentionOpen: false,
   workflowModelChatMentionAnchor: null,
@@ -3610,11 +3623,112 @@ const workflowModelParameterGroups = {
   ],
 };
 
+const getModelChatInputConfig = () => ModelChatRules.getConfig({
+  type: state.workflowModelChatType,
+  model: state.workflowModelChatModel,
+  mode: state.workflowModelChatVideoMode,
+});
+
+const clearModelChatErrors = () => {
+  state.workflowModelChatErrors = [];
+  workflowModelChatContent?.querySelector(".model-chat-validation")?.remove();
+  workflowModelChatContent?.querySelector(".model-chat-send")?.removeAttribute("aria-describedby");
+};
+
+const modelChatDraftKeys = ["Draft", "Attachments", "UploadSequence", "MaterialModeVersion", "KnownMaterials", "RoleRequests", "ModelByType", "DraftVersion", "PendingUploads", "Type", "Model", "VideoMode", "VideoRatio", "VideoResolution", "VideoCount", "VideoDuration", "ImageRatio", "ImageResolution", "ImageCount", "ImageWidth", "ImageHeight", "ExtensionDirection"].map(key => `workflowModelChat${key}`);
+const modelChatDraftDefaults = Object.fromEntries(modelChatDraftKeys.map(key => [key, state[key]]));
+const modelChatDrafts = new Map();
+let modelChatDraftSerial = 0;
+const saveModelChatDraft = () => {
+  const editor = document.getElementById("model-chat-input");
+  if (editor) state.workflowModelChatDraft = editor.innerText;
+  modelChatDrafts.set(state.workflowModelChatId, Object.fromEntries(modelChatDraftKeys.map(key => [key, state[key]])));
+};
+const restoreModelChatDraft = chat => {
+  const saved = modelChatDrafts.get(chat.id);
+  Object.assign(state, saved || { ...modelChatDraftDefaults, workflowModelChatModel: chat.model, workflowModelChatType: chat.type, workflowModelChatAttachments: [], workflowModelChatKnownMaterials: [], workflowModelChatRoleRequests: {}, workflowModelChatModelByType: {}, workflowModelChatDraftVersion: ++modelChatDraftSerial });
+  if (!saved && !ModelChatRules.supportsMode({type: state.workflowModelChatType, model: state.workflowModelChatModel, mode: state.workflowModelChatVideoMode})) {
+    state.workflowModelChatVideoMode = `${getModelChatInputConfig().modes[0]}模式`;
+  }
+  state.workflowModelChatId = chat.id;
+  state.workflowModelChatErrors = [];
+  state.workflowModelChatMentionOpen = false;
+  state.workflowModelChatMentionAnchor = null;
+};
+const assignModelChatRole = (id, role, draft = state) => {
+  const item = draft.workflowModelChatAttachments.find(attachment => attachment.id === id);
+  if (!item) return;
+  if (role !== "reference") draft.workflowModelChatAttachments.forEach(attachment => {
+    if (attachment.role === role) attachment.role = "reference";
+  });
+  item.role = role;
+  if (role !== "reference") draft.workflowModelChatRoleRequests[role] = null;
+};
+const addModelChatAttachments = (items, role = "reference", draft = state) => {
+  draft.workflowModelChatUploadSequence = Math.max(draft.workflowModelChatUploadSequence || 0, ...draft.workflowModelChatAttachments.map(item => item.uploadOrder || 0));
+  const usedLabels = new Set(draft.workflowModelChatKnownMaterials.map(item => item.label));
+  const additions = items.map(item => {
+    let label = item.label, suffix = 2;
+    while (usedLabels.has(label)) label = `${item.label} (${suffix++})`;
+    usedLabels.add(label);
+    return { ...item, uploadOrder: item.uploadOrder ?? ++draft.workflowModelChatUploadSequence, label, role: "reference" };
+  });
+  draft.workflowModelChatAttachments.push(...additions);
+  draft.workflowModelChatAttachments.sort((a, b) => (a.uploadOrder || 0) - (b.uploadOrder || 0));
+  draft.workflowModelChatKnownMaterials.push(...additions.map(({id, label}) => ({id, label})));
+  if (role !== "reference" && additions.length) assignModelChatRole(additions[0].id, role, draft);
+  if (draft === state) clearModelChatErrors();
+};
+
+const applyModelChatMaterialChange = (assignRoles = true, draft = state) => {
+  const config = ModelChatRules.getConfig({ type: draft.workflowModelChatType, model: draft.workflowModelChatModel, mode: draft.workflowModelChatVideoMode });
+  draft.workflowModelChatAttachments = assignRoles
+    ? ModelChatRules.transitionMaterials(config, draft.workflowModelChatAttachments)
+    : draft.workflowModelChatAttachments.filter(item => config.types.includes(item.kind));
+  draft.workflowModelChatMaterialModeVersion = (draft.workflowModelChatMaterialModeVersion || 0) + 1;
+  draft.workflowModelChatRoleRequests = {};
+  if (draft === state) state.workflowModelChatParkedOpen = false;
+};
+
+const formatModelChatDuration = seconds => {
+  const rounded = Math.ceil(seconds);
+  return `${String(Math.floor(rounded / 60)).padStart(2, "0")}:${String(rounded % 60).padStart(2, "0")}`;
+};
+
+// Read real local metadata. Requirements are only validated by the send action.
+const readModelChatFile = file => new Promise(resolve => {
+  const kind = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : file.type.startsWith("audio/") ? "audio" : /\.(pdf|docx?|txt|md)$/i.test(file.name) ? "document" : "unknown";
+  const item = { id: `attachment-${Date.now()}-${Math.random().toString(36).slice(2)}`, kind, label: file.name, fileName: file.name, size: file.size, mimeType: file.type, url: URL.createObjectURL(file), status: "loading" };
+  const finish = (data = {}) => { Object.assign(item, data); resolve(item); };
+  if (!["image", "video", "audio"].includes(kind)) { finish({ status: "ready" }); return; }
+  const media = kind === "image" ? new Image() : document.createElement(kind);
+  let settled = false;
+  const complete = data => {
+    if (settled) return;
+    settled = true;
+    window.clearTimeout(timer);
+    media.onload = media.onloadedmetadata = media.onerror = null;
+    if (kind !== "image") { media.removeAttribute("src"); media.load(); }
+    finish(data);
+  };
+  const timer = window.setTimeout(() => complete({ status: "error" }), 15000);
+  media.onerror = () => complete({ status: "error" });
+  if (kind === "image") media.onload = () => complete({ status: "ready", width: media.naturalWidth, height: media.naturalHeight });
+  else {
+    media.preload = "metadata";
+    media.onloadedmetadata = () => complete(Number.isFinite(media.duration) && media.duration > 0
+      ? { status: "ready", durationSeconds: media.duration, duration: formatModelChatDuration(media.duration), width: media.videoWidth, height: media.videoHeight }
+      : { status: "error" });
+  }
+  media.src = item.url;
+});
+
 const renderWorkflowModelChat = () => {
   if (!workflowModelChatContent) return;
   let chat = state.workflowModelChats.find((item) => item.id === state.workflowModelChatId);
   if (!chat) chat = state.workflowModelChats[0];
   const type = state.workflowModelChatType;
+  const inputConfig = getModelChatInputConfig();
   const messages = chat?.messages || [];
   const mediaMarkup = (media) => {
     const outputs = Array.isArray(media) ? media : media ? [{ kind: media }] : [];
@@ -3634,18 +3748,26 @@ const renderWorkflowModelChat = () => {
   const typeIcon = (item) => `<img class="model-chat-type-icon" src="./assets/icons/${{ video: "file-play", image: "file-image", text: "file-text" }[item]}.svg" alt="" />`;
   const compactParameter = type === "video" ? "16:9 · 1080P · 5秒 · 1条" : type === "image" ? "1:1 · 2K · 1张" : "深度思考 · 标准长度";
   const estimatedCost = type === "video" ? "20" : type === "image" ? "2" : "1";
-  const videoModeOptions = ["全能参考", "首尾帧", "智能多帧", "智能编辑", "超长视频"];
-  const videoGenerationMode = state.workflowModelChatVideoMode.replace("模式", "");
-  const videoGenerationModePicker = `<div class="model-chat-video-picker"><strong>生成模式</strong>${videoModeOptions.map((item) => `<button type="button" class="${item === videoGenerationMode ? "active" : ""}" data-model-chat-action="set-video-generation-mode" data-video-generation-mode="${item}">${item}</button>`).join("")}</div>`;
-  const videoSpecPicker = `<div class="model-chat-video-picker model-chat-video-spec-picker"><strong>选择比例</strong><div>${["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"].map((item) => `<button type="button" class="${item === state.workflowModelChatVideoRatio ? "active" : ""}" data-model-chat-action="set-video-ratio" data-video-ratio="${item}">${item}</button>`).join("")}</div><strong>选择分辨率</strong><div>${["720P", "1080P", "4K"].map((item) => `<button type="button" class="${item === state.workflowModelChatVideoResolution ? "active" : ""}" data-model-chat-action="set-video-resolution" data-video-resolution="${item}">${item}</button>`).join("")}</div><strong>选择生成数量</strong><div>${["1", "2", "3", "4"].map((item) => `<button type="button" class="${item === state.workflowModelChatVideoCount ? "active" : ""}" data-model-chat-action="set-video-count" data-video-count="${item}">${item}</button>`).join("")}</div></div>`;
-  const videoDurationPicker = `<div class="model-chat-video-picker model-chat-video-duration-picker"><strong>选择视频生成时长</strong><div><input type="range" min="0" max="15" value="${state.workflowModelChatVideoDuration}" data-model-chat-duration /><output>${state.workflowModelChatVideoDuration} s</output></div><span>0 <i>5</i><i>10</i>15</span></div>`;
-  const videoControlMarkup = type === "video" ? `<div class="model-chat-model-wrap"><button class="model-chat-parameter-button" type="button" data-model-chat-action="toggle-video-generation-mode">${videoGenerationMode}<img class="model-chat-chevron" src="./assets/icons/chevron-down.svg" alt="" /></button>${state.workflowModelPickerOpen === "video-generation-mode" ? videoGenerationModePicker : ""}</div><div class="model-chat-model-wrap"><button class="model-chat-parameter-button" type="button" data-model-chat-action="toggle-video-spec">${state.workflowModelChatVideoRatio} · ${state.workflowModelChatVideoResolution} · ${state.workflowModelChatVideoCount}条</button>${state.workflowModelPickerOpen === "video-spec" ? videoSpecPicker : ""}</div><div class="model-chat-model-wrap"><button class="model-chat-parameter-button" type="button" data-model-chat-action="toggle-video-duration">◷ ${state.workflowModelChatVideoDuration}s</button>${state.workflowModelPickerOpen === "video-duration" ? videoDurationPicker : ""}</div>` : "";
+  const videoModeOptions = inputConfig.modes;
+  const videoGenerationMode = inputConfig.mode;
+  const videoGenerationModePicker = `<div class="model-chat-video-picker model-chat-mode-picker"><strong>生成模式</strong>${videoModeOptions.map((item) => `<button type="button" class="${item === videoGenerationMode ? "active" : ""}" data-model-chat-action="set-video-generation-mode" data-video-generation-mode="${item}"><span>${item}</span><small>${ModelChatRules.modes[item]?.description || ""}</small></button>`).join("")}</div>`;
+  const ratioLabel = inputConfig.ratioRole ? `比例跟随${inputConfig.ratioRole === "first" ? "首帧" : "源视频"}` : state.workflowModelChatVideoRatio;
+  const sourceVideo = state.workflowModelChatAttachments.find(item => item.role === "source" && item.kind === "video");
+  const durationLabel = videoGenerationMode === "编辑视频" ? (sourceVideo?.duration ? `${sourceVideo.duration} · 跟随源视频` : "时长跟随源视频") : `${videoGenerationMode === "延长视频" ? "新增 " : ""}${state.workflowModelChatVideoDuration}s`;
+
+  const videoSpecPicker = `<div class="model-chat-video-picker model-chat-video-spec-picker"><strong>${inputConfig.ratioRole ? ratioLabel : "选择比例"}</strong><div>${(inputConfig.ratioRole ? [] : ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]).map((item) => `<button type="button" class="${item === state.workflowModelChatVideoRatio ? "active" : ""}" data-model-chat-action="set-video-ratio" data-video-ratio="${item}">${item}</button>`).join("")}</div><strong>选择分辨率</strong><div>${["720P", "1080P", "4K"].map((item) => `<button type="button" class="${item === state.workflowModelChatVideoResolution ? "active" : ""}" data-model-chat-action="set-video-resolution" data-video-resolution="${item}">${item}</button>`).join("")}</div><strong>选择生成数量</strong><div>${["1", "2", "3", "4"].map((item) => `<button type="button" class="${item === state.workflowModelChatVideoCount ? "active" : ""}" data-model-chat-action="set-video-count" data-video-count="${item}">${item}</button>`).join("")}</div></div>`;
+  const videoDurationPicker = `<div class="model-chat-video-picker model-chat-video-duration-picker"><strong>选择视频生成时长</strong><div><input type="range" min="1" max="15" value="${state.workflowModelChatVideoDuration}" data-model-chat-duration /><output>${state.workflowModelChatVideoDuration} s</output></div><span>1 <i>5</i><i>10</i>15</span></div>`;
+  const videoControlMarkup = type === "video" ? `<div class="model-chat-model-wrap"><button class="model-chat-parameter-button" type="button" data-model-chat-action="toggle-video-generation-mode">${videoModeOptions.includes(videoGenerationMode) ? videoGenerationMode : "请选择模式"}<img class="model-chat-chevron" src="./assets/icons/chevron-down.svg" alt="" /></button>${state.workflowModelPickerOpen === "video-generation-mode" ? videoGenerationModePicker : ""}</div><div class="model-chat-model-wrap"><button class="model-chat-parameter-button" type="button" data-model-chat-action="toggle-video-spec">${ratioLabel} · ${state.workflowModelChatVideoResolution} · ${state.workflowModelChatVideoCount}条</button>${state.workflowModelPickerOpen === "video-spec" ? videoSpecPicker : ""}</div><div class="model-chat-model-wrap"><button class="model-chat-parameter-button" type="button" ${videoGenerationMode === "编辑视频" ? "disabled" : 'data-model-chat-action="toggle-video-duration"'}>◷ ${durationLabel}</button>${state.workflowModelPickerOpen === "video-duration" && videoGenerationMode !== "编辑视频" ? videoDurationPicker : ""}</div>` : "";
   const imageSpecPicker = `<div class="model-chat-video-picker model-chat-image-spec-picker"><strong>选择比例</strong><div>${["智能", "1:1", "3:4", "16:9", "4:3", "9:16", "2:3", "3:2", "21:9"].map((item) => `<button type="button" class="${item === state.workflowModelChatImageRatio ? "active" : ""}" data-model-chat-action="set-image-ratio" data-image-ratio="${item}">${item}</button>`).join("")}</div><strong>选择分辨率</strong><div>${["2K", "4K"].map((item) => `<button type="button" class="${item === state.workflowModelChatImageResolution ? "active" : ""}" data-model-chat-action="set-image-resolution" data-image-resolution="${item}">${item}${item === "4K" ? " ✦" : ""}</button>`).join("")}</div><strong>选择生成数量</strong><div>${["1", "2", "3", "4", "5", "6", "7", "8"].map((item) => `<button type="button" class="${item === state.workflowModelChatImageCount ? "active" : ""}" data-model-chat-action="set-image-count" data-image-count="${item}">${item}</button>`).join("")}</div><strong>尺寸</strong><div class="model-chat-image-size"><label>W<input type="number" min="256" max="4096" value="${state.workflowModelChatImageWidth}" data-model-chat-image-width /></label><b>↔</b><label>H<input type="number" min="256" max="4096" value="${state.workflowModelChatImageHeight}" data-model-chat-image-height /></label><em>PX</em></div></div>`;
   const modelTypePicker = `<div class="model-chat-model-picker is-type-picker">${["video", "image", "text"].map((item) => `<button type="button" data-model-chat-action="pick-type" data-type="${item}">${typeIcon(item)}<span><strong>${{ video: "视频生成", image: "图片生成", text: "文本创作" }[item]}</strong><em>${{ video: "生成动态视频片段", image: "生成或编辑图片", text: "写作、问答与脚本" }[item]}</em></span>${item === type ? "✓" : ""}</button>`).join("")}</div>`;
   const parameterGroups = (workflowModelParameterGroups[type] || []).map(([title, a, b]) => `<section class="model-chat-param-group"><strong>${title}</strong><span>${a}</span><span>${b}</span></section>`).join("");
   const parameterPopover = `<div class="model-chat-parameter-popover"><header><strong>${typeLabel}设置</strong><span>仅展示当前模型支持的配置</span></header><div class="model-chat-quick-parameter-grid">${type === "video" ? `<button type="button" data-model-chat-action="cycle-video-mode">模式 <b>${state.workflowModelChatVideoMode}</b></button><button>画幅比例 <b>16:9</b></button><button>清晰度 <b>1080P</b></button><button>时长 <b>5 秒</b></button><button>生成数量 <b>1 条</b></button><button>运镜 <b>自动</b></button>` : type === "image" ? `<button>画幅比例 <b>1:1</b></button><button>清晰度 <b>2K</b></button><button>生成数量 <b>1 张</b></button><button>生成模式 <b>文生图</b></button><button>风格 <b>自动</b></button><button>随机种子 <b>随机</b></button>` : `<button>思考模式 <b>深度思考</b></button><button>输出长度 <b>标准</b></button><button>创意度 <b>平衡</b></button><button>联网检索 <b>关闭</b></button><button>输出格式 <b>自动</b></button><button>引用来源 <b>关闭</b></button>`}</div><details><summary>高级参数</summary><div class="model-chat-advanced-parameters">${parameterGroups}</div></details></div>`;
   const imageControlMarkup = type === "image" ? `<div class="model-chat-model-wrap"><button class="model-chat-parameter-button" type="button" data-model-chat-action="toggle-image-spec">${state.workflowModelChatImageRatio} · ${state.workflowModelChatImageResolution} · ${state.workflowModelChatImageCount}张</button>${state.workflowModelPickerOpen === "image-spec" ? imageSpecPicker : ""}</div>` : "";
   const parameterControlMarkup = type === "video" ? videoControlMarkup : type === "image" ? imageControlMarkup : "";
+  const modelOptionsMarkup = workflowModelCatalog.filter(model => model.type === type).map(model => {
+    const supported = ModelChatRules.supportsMode({ type: model.type, model: model.name, mode: state.workflowModelChatVideoMode });
+    return `<div class="model-chat-model-choice${supported ? "" : " is-disabled"}" ${supported ? "" : 'tabindex="0" aria-label="该模型暂不支持当前模式"'}><button type="button" data-model-chat-action="pick-model" data-model="${model.name}" data-type="${model.type}" ${supported ? "" : 'disabled aria-disabled="true"'}><img class="model-chat-type-icon" src="./assets/icons/package.svg" alt="" /><span><strong>${model.name}</strong><em>${model.note}</em></span>${model.name === state.workflowModelChatModel ? "✓" : ""}</button>${supported ? "" : '<span class="model-chat-model-unavailable" role="tooltip">该模型暂不支持当前模式</span>'}</div>`;
+  }).join("");
   const groupedChats = (label, items) => items.length ? `<div class="model-chat-history-title">${label}</div><div class="model-chat-history-list">${items.map((item) => `<div class="model-chat-history-row ${item.id === chat?.id ? "active" : ""}">${state.workflowModelChatRenaming === item.id ? `<input class="model-chat-history-rename-input" data-model-chat-rename-input data-chat-id="${item.id}" value="${escapeHtml(item.title)}" aria-label="重命名对话" />` : `<button type="button" data-model-chat-action="open" data-chat-id="${item.id}">${item.pinned ? `<img class="model-chat-pin-icon" src="./assets/icons/pin.svg" alt="" />` : ""}<span>${escapeHtml(item.title)}</span></button>`}<button class="model-chat-more" type="button" aria-label="对话操作" data-model-chat-action="toggle-menu" data-chat-id="${item.id}">···</button>${state.workflowModelChatMenuId === item.id ? `<div class="model-chat-history-menu"><button type="button" data-model-chat-action="pin" data-chat-id="${item.id}">${item.pinned ? "取消置顶" : "置顶"}</button><button type="button" data-model-chat-action="rename" data-chat-id="${item.id}">重命名</button><button class="danger" type="button" data-model-chat-action="delete" data-chat-id="${item.id}">删除</button></div>` : ""}</div>`).join("")}</div>` : "";
   const chatDateLabel = (item) => {
     if (!item.createdAt && item.time) return item.time;
@@ -3665,31 +3787,80 @@ const renderWorkflowModelChat = () => {
       : item.kind === "video" ? `<span class="model-chat-attachment-video"><img src="./assets/images/canvas-chase-sequence.jpg" alt="" /><i>▶</i></span>`
         : item.kind === "audio" ? `<span class="model-chat-attachment-audio"><i></i><i></i><i></i><i></i><i></i></span>`
           : `<img class="model-chat-attachment-file-icon" src="./assets/icons/file-text.svg" alt="" />`;
-    return `<span class="model-chat-attachment is-${item.kind}${sent ? " is-sent" : ""}">${visual}<em>${escapeHtml(item.label)}</em>${item.duration ? `<small>${escapeHtml(item.duration)}</small>` : ""}${sent ? "" : `<button type="button" data-model-chat-action="remove-attachment" data-attachment-id="${item.id}" aria-label="移除">×</button>`}</span>`;
+    return `<span class="model-chat-attachment is-${item.kind}${sent ? " is-sent" : ""}">${visual}<em>${escapeHtml(item.label)}</em>${item.duration ? `<small>${escapeHtml(item.duration)}</small>` : ""}${item.status === "loading" ? `<small>读取中…</small>` : ""}${sent && item.role && item.role !== "reference" ? `<small>${({first:"首帧",last:"尾帧",source:"源视频"})[item.role] || ""}</small>` : ""}${sent ? "" : `<button type="button" data-model-chat-action="remove-attachment" data-attachment-id="${item.id}" aria-label="移除">×</button>`}</span>`;
   };
-  const currentAttachments = state.workflowModelChatAttachments;
-  const uploadMenu = `<div class="model-chat-upload-menu"><button type="button" data-model-chat-action="choose-upload" data-upload-kind="image"><img src="./assets/icons/upload-image.svg" alt="" />图片</button><button type="button" data-model-chat-action="choose-upload" data-upload-kind="video"><img src="./assets/icons/film.svg" alt="" />视频</button><button type="button" data-model-chat-action="choose-upload" data-upload-kind="audio"><img src="./assets/icons/headphones.svg" alt="" />音频</button><button type="button" data-model-chat-action="choose-upload" data-upload-kind="document"><img src="./assets/icons/file.svg" alt="" />文档</button><button type="button" data-model-chat-action="open-system-assets"><img src="./assets/icons/blocks.svg" alt="" />系统素材</button></div>`;
+  const { active: currentAttachments, parked: parkedAttachments } = ModelChatRules.partition(inputConfig, state.workflowModelChatAttachments);
+  const uploadTypes = inputConfig.types.filter(kind => state.workflowModelChatUploadRole === "reference" || inputConfig.slots.some(slot => slot.role === state.workflowModelChatUploadRole && slot.kind === kind));
+  const uploadMenu = `<div class="model-chat-upload-menu">${uploadTypes.map(kind => `<button type="button" data-model-chat-action="choose-upload" data-upload-kind="${kind}"><img src="./assets/icons/${{image:"upload-image",video:"film",audio:"headphones",document:"file"}[kind]}.svg" alt="" />${{image:"图片",video:"视频",audio:"音频",document:"文档"}[kind]}</button>`).join("")}${uploadTypes.length ? `<button type="button" data-model-chat-action="open-system-assets"><img src="./assets/icons/blocks.svg" alt="" />系统素材</button>` : ""}</div>`;
+  const referenceAttachments = currentAttachments.filter(item => !inputConfig.slots.some(slot => slot.role === item.role && slot.kind === item.kind));
+  const materialMarkup = (item, parked = false) => {
+    const kindLabel = {image:"图片", video:"视频", audio:"音频", document:"文档"}[item.kind] || "文件";
+    const visual = item.kind === "image" ? `<img src="${escapeHtml(item.url || "./assets/images/canvas-character.jpg")}" alt="" />`
+      : item.kind === "video" ? `<span class="model-chat-material-video">${item.poster ? `<img src="${escapeHtml(item.poster)}" alt="" />` : item.url?.startsWith("blob:") ? `<video src="${escapeHtml(item.url)}" preload="metadata" muted playsinline></video>` : `<img src="${escapeHtml(item.url || "./assets/images/canvas-chase-sequence.jpg")}" alt="" />`}<i>▶</i></span>`
+      : `<img class="model-chat-material-icon" src="./assets/icons/${item.kind === "audio" ? "headphones" : "file-text"}.svg" alt="" />`;
+    return `<div class="model-chat-material${parked ? " is-parked" : ""}" title="${escapeHtml(item.fileName || item.label)}"><div class="model-chat-material-card is-${item.kind}">${visual}<span class="model-chat-material-kind">${kindLabel}</span>${item.duration ? `<small>${escapeHtml(item.duration)}</small>` : ""}<span class="model-chat-material-name">${escapeHtml(item.label)}</span><button type="button" data-model-chat-action="remove-attachment" data-attachment-id="${escapeHtml(item.id)}" aria-label="移除${escapeHtml(item.label)}">×</button></div></div>`;
+  };
+  if (!referenceAttachments.length) {
+    state.workflowModelChatReferencesOpen = false;
+    state.workflowModelChatReferencesPinned = false;
+  }
+  const referenceMarkup = referenceAttachments.map(item => materialMarkup(item)).join("");
+  const parkedMarkup = parkedAttachments.length ? `<details class="model-chat-parked" ${state.workflowModelChatParkedOpen ? "open" : ""}><summary>${parkedAttachments.length} 份素材已暂存，本次不使用${inputConfig.mode === "首尾帧" && parkedAttachments.some(item => item.kind === "image") ? " · 可删除或切换模式使用" : " · 切回支持的模式可恢复"}</summary><div class="model-chat-parked-list">${parkedAttachments.map(item => materialMarkup(item, true)).join("")}</div></details>` : "";
+  const swapMarkup = `<button class="model-chat-swap" type="button" data-model-chat-action="swap-frames" aria-label="交换首尾帧" title="交换首尾帧" ${!["first", "last"].every(role => currentAttachments.some(item => item.role === role && item.kind === "image")) ? "disabled" : ""}><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 8h14m-14 0 3-3M5 8l3 3m11 5H5m14 0-3-3m3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  const slotsMarkup = inputConfig.slots.length ? `<div class="model-chat-slots">${inputConfig.slots.map((slot, index) => {
+    const item = currentAttachments.find(attachment => attachment.role === slot.role && attachment.kind === slot.kind);
+    const label = slot.role === "source" ? (inputConfig.mode === "编辑视频" ? "编辑视频" : "延长视频") : slot.label;
+    const visual = item ? (item.kind === "image" ? `<img src="${escapeHtml(item.url || "./assets/images/canvas-character.jpg")}" alt="${escapeHtml(item.label)}" />` : `<span class="model-chat-slot-video"><img src="${escapeHtml(item.poster || "./assets/images/canvas-chase-sequence.jpg")}" alt="${escapeHtml(item.label)}" /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 9 6-9 6Z" fill="currentColor"/></svg></span>`) : `<span class="model-chat-slot-plus" aria-hidden="true">＋</span>`;
+    return `${index === 1 && inputConfig.mode === "首尾帧" ? swapMarkup : ""}<div class="model-chat-slot ${item ? "is-filled" : "is-empty"}"><button class="model-chat-slot-add" type="button" data-model-chat-action="upload-slot" data-upload-role="${slot.role}" aria-label="${item ? "替换" : "添加"}${slot.label}${slot.kind === "image" ? "图片" : ""}" title="${escapeHtml(item ? item.label : `${slot.label} · ${slot.required ? "必填" : "选填"}`)}">${visual}<span class="model-chat-slot-label">${label}</span>${item?.duration ? `<small class="model-chat-slot-duration">${escapeHtml(item.duration)}</small>` : ""}</button>${item ? `<button class="model-chat-slot-remove" type="button" data-model-chat-action="remove-attachment" data-attachment-id="${escapeHtml(item.id)}" aria-label="移除${slot.label}" title="移除${slot.label}">×</button>` : ""}</div>`;
+  }).join("")}</div>` : "";
+  const referenceAddMarkup = inputConfig.types.length && inputConfig.mode !== "首尾帧" ? `<button class="model-chat-reference-add" type="button" data-model-chat-action="toggle-upload" aria-label="添加参考素材" title="添加参考素材"><span aria-hidden="true">＋</span><span>上传</span></button>` : "";
+  const stackCover = referenceAttachments.find(item => item.kind === "image" && item.url);
+  const referenceStackMarkup = referenceAttachments.length ? `<div class="model-chat-reference-stack${state.workflowModelChatReferencesOpen ? " is-open" : ""}">
+    <button type="button" class="model-chat-stack-trigger" data-stack-layers="${Math.min(referenceAttachments.length, 3)}" data-model-chat-action="toggle-reference-stack" aria-label="查看 ${referenceAttachments.length} 份参考素材" aria-expanded="${state.workflowModelChatReferencesOpen}" aria-controls="model-chat-reference-panel">
+      <span class="model-chat-stack-cover">${stackCover ? `<img src="${escapeHtml(stackCover.url)}" alt="" />` : `<img class="is-icon" src="./assets/icons/blocks.svg" alt="" />`}<span class="model-chat-stack-count">${referenceAttachments.length}</span><span class="model-chat-stack-label">参考素材</span></span>
+    </button>
+    <section id="model-chat-reference-panel" class="model-chat-reference-panel" aria-label="已上传参考素材" ${state.workflowModelChatReferencesOpen ? "" : "hidden"}>
+      <header><strong>参考素材 <span>${referenceAttachments.length}</span></strong></header>
+      <div class="model-chat-reference-grid">${referenceMarkup}</div>
+    </section>
+  </div>` : "";
+  const composerPlaceholder = (() => {
+    if (type === "text") return "输入创作要求，可添加图片、视频、音频或文档作为参考。";
+    if (type === "image") return inputConfig.types.length ? "描述你想生成或修改的图片，也可添加图片作为参考。" : "输入文字，描述你想生成的图片。当前模型仅支持文字输入。";
+    if (!inputConfig.modes.includes(inputConfig.mode)) return inputConfig.requirement;
+    if (inputConfig.mode === "首尾帧") return "上传首帧图片（必填）与尾帧图片（选填），描述画面之间的动作与镜头变化。最多支持 2 张图片。";
+    if (inputConfig.mode === "文生视频") return "输入文字，描述你想创作的画面、动作与镜头。例如：一个小男孩在公园滑滑板，镜头缓缓跟随。";
+    const guidance = inputConfig.mode === "编辑视频" ? "上传需要编辑的视频，描述想修改的内容与需要保留的部分，也可添加参考素材。"
+      : inputConfig.mode === "延长视频" ? "上传需要延长的视频，描述新增片段的画面与动作。仅生成新增片段，不含原视频。"
+      : inputConfig.mode === "参考图" ? "添加参考图片，描述画面中的主体如何运动。"
+      : "添加参考素材，描述想生成的画面，可用 @ 指定素材。";
+    const limits = [inputConfig.imageMax != null ? `${inputConfig.imageMax} 张图片` : "", inputConfig.videoMax ? `${inputConfig.videoMax} 段视频` : ""].filter(Boolean);
+    return guidance + (limits.length ? `最多支持 ${limits.join("、")}。` : "") + (inputConfig.videoMax ? `视频每段 ${inputConfig.videoMin}–${inputConfig.videoMaxSeconds} 秒，总时长不超过 ${inputConfig.totalSeconds} 秒${inputConfig.slots.length ? "（含源视频）" : ""}。` : "");
+  })();
+  const extensionMarkup = inputConfig.mode === "延长视频" ? `<div class="model-chat-model-wrap model-chat-extension"><button class="model-chat-parameter-button" type="button" data-model-chat-action="toggle-video-extension" aria-label="延长方向" aria-expanded="${state.workflowModelPickerOpen === "video-extension"}">${state.workflowModelChatExtensionDirection === "before" ? "向前延长" : "向后延长"}<img class="model-chat-chevron" src="./assets/icons/chevron-down.svg" alt="" /></button>${state.workflowModelPickerOpen === "video-extension" ? `<div class="model-chat-video-picker model-chat-extension-picker"><strong>延长方向</strong>${[["before", "向前延长"], ["after", "向后延长"]].map(([direction, label]) => `<button type="button" data-model-chat-action="extension-direction" data-direction="${direction}" aria-pressed="${state.workflowModelChatExtensionDirection === direction}" class="${state.workflowModelChatExtensionDirection === direction ? "active" : ""}">${label}</button>`).join("")}</div>` : ""}</div>` : "";
+  const validationMarkup = state.workflowModelChatErrors.length ? `<div id="model-chat-validation" class="model-chat-validation" role="alert"><strong>请调整后重试</strong><ul>${state.workflowModelChatErrors.map(error => `<li>${escapeHtml(error)}</li>`).join("")}</ul></div>` : "";
+
   const mentionItems = [...currentAttachments];
   const anchor = state.workflowModelChatMentionAnchor;
   const mentionMenu = `<div class="model-chat-mention-menu${anchor ? " is-caret-anchor" : ""}"${anchor ? ` style="left:${anchor.left}px;top:${anchor.top}px"` : ""}><header><strong>引用素材</strong></header>${mentionItems.length ? `<div>${mentionItems.map((item) => `<button type="button" data-model-chat-action="mention-attachment" data-attachment-id="${item.id}">${attachmentMarkup(item, true)}</button>`).join("")}</div>` : `<p>先上传素材，再通过 @ 引用</p>`}</div>`;
-  const richDraft = mentionItems
-    .slice()
-    .sort((a, b) => b.label.length - a.label.length)
-    .reduce(
-      (draft, item) => draft.replaceAll(`@${escapeHtml(item.label)}`, `<span class="model-chat-reference-token" contenteditable="false">@${escapeHtml(item.label)}</span>`),
-      escapeHtml(state.workflowModelChatDraft)
-    );
+  const mentionLabels = state.workflowModelChatKnownMaterials.slice().sort((a, b) => b.label.length - a.label.length);
+  const mentionPattern = mentionLabels.length ? new RegExp(`@(${mentionLabels.map(item => escapeHtml(item.label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g") : null;
+  const richDraft = mentionPattern ? escapeHtml(state.workflowModelChatDraft).replace(mentionPattern, (text, label) => {
+    const item = mentionLabels.find(item => escapeHtml(item.label) === label);
+    const active = currentAttachments.some(active => active.id === item.id);
+    return `<span class="model-chat-reference-token${active ? "" : " is-inactive"}" title="${active ? "引用素材" : "该素材当前不参与生成"}" contenteditable="false">${text}</span>`;
+  }) : escapeHtml(state.workflowModelChatDraft);
   const systemSource = state.workflowModelChatSystemAssetSource;
   const systemSourceKey = systemSource === "team" ? "project" : systemSource;
-  const systemCategories = workflowReferenceCategories.filter((category) => (workflowReferenceCategoryTypes[systemSourceKey]?.[category] || []).some((item) => ["image", "video", "audio"].includes(item)));
+  const systemCategories = workflowReferenceCategories.filter((category) => (workflowReferenceCategoryTypes[systemSourceKey]?.[category] || []).some((item) => uploadTypes.includes(item)));
   const systemCategory = systemCategories.includes(state.workflowModelChatSystemAssetCategory) ? state.workflowModelChatSystemAssetCategory : systemCategories[0];
-  const systemAssets = Array.from({ length: 8 }, (_, index) => ({
-    index,
-    type: systemCategory === "音频" ? "audio" : "image",
-    name: workflowReferenceAssetName(systemSourceKey, systemCategory, index).replace(/^项目/, systemSource === "team" ? "团队" : "项目"),
-    image: workflowReferenceVisual(systemCategory === "音频" ? "audio" : "image", index),
-  }));
-  const systemAssetsModal = state.workflowModelChatSystemAssetsOpen ? `<div class="workflow-reference-modal model-chat-system-assets"><button class="workflow-generate-backdrop" type="button" data-model-chat-action="close-system-assets" aria-label="关闭系统素材"></button><section class="workflow-reference-dialog" role="dialog" aria-modal="true"><header><div><strong>上传</strong></div><button type="button" data-model-chat-action="close-system-assets" aria-label="关闭">✕</button></header><main><nav class="workflow-reference-source-nav" aria-label="系统素材来源"><button class="${systemSource === "project" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="project">项目资产库</button><button class="${systemSource === "team" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="team">团队资产库</button><button class="${systemSource === "market" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="market">素材广场</button></nav><section class="workflow-reference-modal-body"><div class="workflow-reference-category-nav">${systemCategories.map((category) => `<button class="${category === systemCategory ? "active" : ""}" type="button" data-model-chat-action="set-system-category" data-system-category="${category}">${category}</button>`).join("")}</div><div class="workflow-reference-asset-grid">${systemAssets.map((asset) => `<button type="button" class="workflow-reference-asset-card is-${asset.type}" data-model-chat-action="add-system-asset" data-system-asset-index="${asset.index}" data-system-asset-type="${asset.type}">${asset.type === "audio" ? `<span class="workflow-reference-audio-card">${icon.audio}<em>Audio</em></span>` : `<img src="${escapeHtml(asset.image)}" alt="" />`}<strong>${escapeHtml(asset.name)}</strong></button>`).join("")}</div><small class="model-chat-system-assets-tip">点击素材即可加入输入框，可连续选择多个。</small></section></main><footer><button class="workflow-primary-button" type="button" data-model-chat-action="close-system-assets">完成</button></footer></section></div>` : "";
+  state.workflowModelChatSystemAssetCategory = systemCategory;
+  const systemKinds = (workflowReferenceCategoryTypes[systemSourceKey]?.[systemCategory] || []).filter(kind => uploadTypes.includes(kind));
+  const systemAssets = Array.from({ length: systemKinds.length ? 8 : 0 }, (_, index) => {
+    const kind = systemKinds[index % systemKinds.length];
+    return { index, type: kind, name: workflowReferenceAssetName(systemSourceKey, systemCategory, index).replace(/^项目/, systemSource === "team" ? "团队" : "项目"), image: workflowReferenceVisual(kind, index) };
+  });
+  const systemAssetsModal = state.workflowModelChatSystemAssetsOpen ? `<div class="workflow-reference-modal model-chat-system-assets"><button class="workflow-generate-backdrop" type="button" data-model-chat-action="close-system-assets" aria-label="关闭系统素材"></button><section class="workflow-reference-dialog" role="dialog" aria-modal="true"><header><div><strong>上传</strong></div><button type="button" data-model-chat-action="close-system-assets" aria-label="关闭">✕</button></header><main><nav class="workflow-reference-source-nav" aria-label="系统素材来源"><button class="${systemSource === "project" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="project">项目资产库</button><button class="${systemSource === "team" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="team">团队资产库</button><button class="${systemSource === "market" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="market">素材广场</button></nav><section class="workflow-reference-modal-body"><div class="workflow-reference-category-nav">${systemCategories.map((category) => `<button class="${category === systemCategory ? "active" : ""}" type="button" data-model-chat-action="set-system-category" data-system-category="${category}">${category}</button>`).join("")}</div><div class="workflow-reference-asset-grid">${systemAssets.filter(asset => uploadTypes.includes(asset.type)).map((asset) => `<button type="button" class="workflow-reference-asset-card is-${asset.type}" data-model-chat-action="add-system-asset" data-system-asset-index="${asset.index}" data-system-asset-type="${asset.type}">${asset.type === "audio" ? `<span class="workflow-reference-audio-card">${icon.audio}<em>Audio</em></span>` : `<img src="${escapeHtml(asset.image)}" alt="" />`}<strong>${escapeHtml(asset.name)}</strong></button>`).join("")}</div><small class="model-chat-system-assets-tip">点击素材即可加入输入框，可连续选择多个。</small></section></main><footer><button class="workflow-primary-button" type="button" data-model-chat-action="close-system-assets">完成</button></footer></section></div>` : "";
   const preview = state.workflowModelChatPreview;
   const previewModal = preview ? `<div class="workflow-recycle-modal model-chat-result-preview"><button class="workflow-recycle-backdrop" type="button" data-model-chat-action="close-result-preview" aria-label="关闭预览"></button><section class="workflow-recycle-preview workflow-recycle-preview-unified" role="dialog" aria-modal="true"><header><strong>${preview.type === "video" ? "视频" : "图片"}预览</strong><div><button type="button" data-model-chat-action="download-result" data-result-src="${escapeHtml(preview.src)}" data-result-type="${preview.type}">下载</button><button type="button" data-model-chat-action="close-result-preview">关闭</button></div></header><main><div class="workflow-recycle-preview-stage"><img src="${escapeHtml(preview.src)}" alt="生成${preview.type === "video" ? "视频" : "图片"}预览" />${preview.type === "video" ? `<div class="workflow-recycle-player"><button type="button" aria-label="播放">${workflowPlayerIcon.play}</button><input class="workflow-recycle-progress" type="range" min="0" max="100" value="0" aria-label="进度" /><time>00:00 / ${preview.duration || "00:05"}</time></div>` : ""}</div><aside><dl><dt>${preview.type === "video" ? "视频" : "图片"}信息</dt><div><span>来源</span><strong>模型对话广场</strong></div><div><span>模型</span><strong>${escapeHtml(state.workflowModelChatModel)}</strong></div><div><span>格式</span><strong>${preview.type === "video" ? "MP4" : "JPG"}</strong></div></dl></aside></main></section></div>` : "";
   const deleteChat = state.workflowModelChats.find((item) => item.id === state.workflowModelChatDeleteId);
@@ -3711,12 +3882,20 @@ const renderWorkflowModelChat = () => {
         <header class="model-chat-head"><div><strong>${escapeHtml(chat?.title || "新对话")}</strong></div></header>
         <main class="model-chat-messages">${messages.length ? messages.map((message, messageIndex) => { const generatedMedia = message.role === "assistant" && Boolean(message.media); return `<article class="model-chat-message is-${message.role}"><div class="model-chat-avatar">${message.role === "user" ? `<img src="${CANVAS_NODE_AVATAR_IMAGE}" alt="用户头像" />` : `<img src="./assets/images/model-chat-ai-logo.png" alt="PhanthyMovie" />`}</div><div>${generatedMedia ? "" : `<p>${escapeHtml(message.text)}</p>`}${message.attachments?.length ? `<div class="model-chat-sent-attachments">${message.attachments.map((item) => attachmentMarkup(item, true)).join("")}</div>` : ""}${mediaMarkup(message.media)}${message.role === "user" ? `<footer><button type="button" data-model-chat-action="reuse-user-message" data-message-index="${messageIndex}">重新生成</button></footer>` : message.role === "assistant" && !generatedMedia ? `<footer><button type="button">复制</button></footer>` : ""}</div></article>`; }).join("") : `<div class="model-chat-empty"><h1>想创作什么？</h1><div><button type="button" data-model-chat-prompt="把一张人物图变成电影感视频"><img src="./assets/images/model-chat/icons/video-create-transparent.png" alt="" />关键帧生成视频</button><button type="button" data-model-chat-prompt="生成一张悬疑短剧海报"><img src="./assets/images/model-chat/icons/image-create-transparent.png" alt="" />生成图片</button><button type="button" data-model-chat-prompt="写一个短剧开场"><img src="./assets/images/model-chat/icons/script-create-transparent.png" alt="" />剧本创作</button></div></div>`}</main>
         <footer class="model-chat-composer">
-          <div class="model-chat-attachments"><button type="button" data-model-chat-action="toggle-upload" title="上传图片、视频、音频或文件"><img src="./assets/icons/plus.svg" alt="" /></button><span>上传素材</span>${currentAttachments.length ? `<div class="model-chat-attachment-list">${currentAttachments.map((item) => attachmentMarkup(item)).join("")}</div>` : ""}${state.workflowModelChatUploadMenuOpen ? uploadMenu : ""}<input id="model-chat-file-input" type="file" hidden multiple /></div>
-          <div id="model-chat-input" class="model-chat-input" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="描述你想创作的内容…">${richDraft}</div>${state.workflowModelChatMentionOpen ? mentionMenu : ""}
-          <div class="model-chat-composer-actions"><div class="model-chat-model-wrap"><button class="model-chat-mode-button" type="button" data-model-chat-action="toggle-type-picker">${typeIcon(type)}${typeLabel}<img class="model-chat-chevron" src="./assets/icons/chevron-down.svg" alt="" /></button>${state.workflowModelPickerOpen === "type" ? modelTypePicker : ""}</div><div class="model-chat-model-wrap"><button class="model-chat-model-button" type="button" data-model-chat-action="toggle-picker"><img class="model-chat-control-icon" src="./assets/icons/package.svg" alt="" />${escapeHtml(state.workflowModelChatModel)}</button>${state.workflowModelPickerOpen === "model" ? `<div class="model-chat-model-picker">${workflowModelCatalog.filter((model) => model.type === type).map((model) => `<button type="button" data-model-chat-action="pick-model" data-model="${model.name}" data-type="${model.type}"><img class="model-chat-type-icon" src="./assets/icons/package.svg" alt="" /><span><strong>${model.name}</strong><em>${model.note}</em></span>✓</button>`).join("")}</div>` : ""}</div>${parameterControlMarkup}<div class="model-chat-model-wrap"><button class="model-chat-mention" type="button" data-model-chat-action="toggle-mentions">@</button></div><span class="model-chat-cost"><img src="${CANVAS_NODE_CREDIT}" alt="" />${estimatedCost}</span><button class="model-chat-send" type="button" data-model-chat-action="send" aria-label="发送"><img src="./assets/icons/send-outline.svg" alt="" /></button></div>
+          <div class="model-chat-composer-body">
+            ${slotsMarkup || referenceStackMarkup || referenceAddMarkup ? `<div class="model-chat-material-strip">${slotsMarkup}${referenceStackMarkup}${referenceAddMarkup}</div>` : ""}
+            <div id="model-chat-input" class="model-chat-input" contenteditable="true" role="textbox" aria-label="创作内容" aria-multiline="true" data-placeholder="${escapeHtml(composerPlaceholder)}">${richDraft}</div>
+            ${state.workflowModelChatUploadMenuOpen ? `<div class="model-chat-upload-anchor">${uploadMenu}</div>` : ""}
+            <input id="model-chat-file-input" type="file" hidden multiple />
+          </div>
+          ${state.workflowModelChatPendingUploads ? `<span class="model-chat-reading" role="status">正在读取 ${state.workflowModelChatPendingUploads} 个素材…</span>` : ""}
+          ${parkedMarkup}
+          ${state.workflowModelChatMentionOpen ? mentionMenu : ""}
+          <div class="model-chat-composer-actions"><div class="model-chat-model-wrap"><button class="model-chat-mode-button" type="button" data-model-chat-action="toggle-type-picker">${typeIcon(type)}${typeLabel}<img class="model-chat-chevron" src="./assets/icons/chevron-down.svg" alt="" /></button>${state.workflowModelPickerOpen === "type" ? modelTypePicker : ""}</div><div class="model-chat-model-wrap"><button class="model-chat-model-button" type="button" data-model-chat-action="toggle-picker"><img class="model-chat-control-icon" src="./assets/icons/package.svg" alt="" />${escapeHtml(state.workflowModelChatModel)}</button>${state.workflowModelPickerOpen === "model" ? `<div class="model-chat-model-picker">${modelOptionsMarkup}</div>` : ""}</div>${parameterControlMarkup}${extensionMarkup}<div class="model-chat-model-wrap"><button class="model-chat-mention" type="button" data-model-chat-action="toggle-mentions" ${currentAttachments.length ? "" : 'disabled title="当前没有可引用的素材"'}>@</button></div><span class="model-chat-cost"><img src="${CANVAS_NODE_CREDIT}" alt="" />${estimatedCost}</span><div class="model-chat-send-wrap">${validationMarkup}<button class="model-chat-send" type="button" data-model-chat-action="send" aria-label="发送" ${validationMarkup ? 'aria-describedby="model-chat-validation"' : ""}><img src="./assets/icons/send-outline.svg" alt="" /></button></div></div>
         </footer>
       </section>
     </section>${systemAssetsModal}${previewModal}${deleteModal}${saveModal}`;
+  if (state.workflowModelChatReferencesOpen) positionModelChatReferencePanel();
   if (state.workflowModelChatMentionOpen && !anchor) {
     const mentionMenuElement = workflowModelChatContent.querySelector(".model-chat-mention-menu");
     const mentionButton = workflowModelChatContent.querySelector("[data-model-chat-action='toggle-mentions']");
@@ -3730,7 +3909,7 @@ const renderWorkflowModelChat = () => {
     const search = state.workflowModelChatSystemAssetSearch || "";
     if (categoryNav) categoryNav.insertAdjacentHTML("afterend", `<label class="model-chat-system-search"><span>⌕</span><input type="search" value="${escapeHtml(search)}" placeholder="${systemSource === "market" ? "搜索素材" : "搜索资产"}" data-model-chat-system-search /></label>`);
     systemDialog?.querySelectorAll("[data-model-chat-action='add-system-asset']").forEach((card) => {
-      const key = `${systemSource}|${systemCategory}|${card.dataset.systemAssetIndex}`;
+      const key = `${systemSource}|${systemCategory}|${card.dataset.systemAssetIndex}|${card.dataset.systemAssetType}`;
       const selected = selectedKeys.has(key);
       card.classList.toggle("is-selected", selected);
       card.setAttribute("aria-pressed", String(selected));
@@ -8146,14 +8325,124 @@ const saveModelChatListRename = (input, cancel = false) => {
   renderWorkflowModelChat();
 };
 
+let modelChatReferenceCloseTimer;
+const positionModelChatReferencePanel = () => {
+  const trigger = workflowModelChatContent?.querySelector(".model-chat-stack-trigger");
+  const panel = workflowModelChatContent?.querySelector(".model-chat-reference-panel");
+  if (!trigger || !panel || panel.hidden) return;
+  const rect = trigger.getBoundingClientRect();
+  const conversation = trigger.closest(".model-chat-conversation").getBoundingClientRect();
+  const leftEdge = Math.max(12, conversation.left + 12);
+  const rightEdge = Math.min(window.innerWidth - 12, conversation.right - 12);
+  const width = Math.min(360, rightEdge - leftEdge);
+  const topEdge = Math.max(12, conversation.top + 12);
+  const spaceAbove = Math.max(0, rect.top - topEdge - 12);
+  const spaceBelow = Math.max(0, Math.min(window.innerHeight, conversation.bottom) - rect.bottom - 24);
+  const above = spaceAbove >= 150 || spaceAbove >= spaceBelow;
+  panel.style.width = `${width}px`;
+  panel.style.maxHeight = `${Math.min(330, above ? spaceAbove : spaceBelow)}px`;
+  panel.style.left = `${Math.max(leftEdge, Math.min(rect.left, rightEdge - width))}px`;
+  panel.style.top = `${above ? rect.top - panel.getBoundingClientRect().height - 12 : rect.bottom + 12}px`;
+};
+const setModelChatReferencePanel = open => {
+  window.clearTimeout(modelChatReferenceCloseTimer);
+  state.workflowModelChatReferencesOpen = open;
+  const stack = workflowModelChatContent?.querySelector(".model-chat-reference-stack");
+  stack?.classList.toggle("is-open", open);
+  stack?.querySelector(".model-chat-stack-trigger")?.setAttribute("aria-expanded", String(open));
+  const panel = stack?.querySelector(".model-chat-reference-panel");
+  if (panel) panel.hidden = !open;
+  if (open) positionModelChatReferencePanel();
+};
+const scheduleModelChatReferenceClose = () => {
+  window.clearTimeout(modelChatReferenceCloseTimer);
+  modelChatReferenceCloseTimer = window.setTimeout(() => {
+    const stack = workflowModelChatContent?.querySelector(".model-chat-reference-stack");
+    if (!state.workflowModelChatReferencesPinned && !stack?.matches(":hover") && !stack?.contains(document.activeElement)) setModelChatReferencePanel(false);
+  }, 180);
+};
+workflowModelChatContent?.addEventListener("pointerover", event => {
+  const stack = event.target.closest(".model-chat-reference-stack");
+  if (stack && !stack.contains(event.relatedTarget) && event.pointerType !== "touch") setModelChatReferencePanel(true);
+});
+workflowModelChatContent?.addEventListener("pointerout", event => {
+  const stack = event.target.closest(".model-chat-reference-stack");
+  if (stack && !stack.contains(event.relatedTarget)) scheduleModelChatReferenceClose();
+});
+workflowModelChatContent?.addEventListener("focusin", event => {
+  if (event.target.closest(".model-chat-reference-stack")) setModelChatReferencePanel(true);
+});
+workflowModelChatContent?.addEventListener("focusout", event => {
+  if (event.target.closest(".model-chat-reference-stack")) scheduleModelChatReferenceClose();
+});
+document.addEventListener("pointerdown", event => {
+  if (!event.target.closest(".model-chat-reference-stack")) {
+    state.workflowModelChatReferencesPinned = false;
+    setModelChatReferencePanel(false);
+  }
+});
+workflowModelChatContent?.addEventListener("keydown", event => {
+  if (event.key === "Escape" && state.workflowModelChatReferencesOpen) {
+    event.preventDefault();
+    const trigger = workflowModelChatContent.querySelector(".model-chat-stack-trigger");
+    if (event.target.closest(".model-chat-reference-panel")) trigger?.focus();
+    state.workflowModelChatReferencesPinned = false;
+    setModelChatReferencePanel(false);
+  }
+});
+window.addEventListener("resize", positionModelChatReferencePanel);
+
 workflowModelChatContent?.addEventListener("click", (event) => {
   const target = event.target.closest("[data-model-chat-action], [data-model-chat-prompt]");
   if (!target) return;
   const action = target.dataset.modelChatAction;
+  if (action === "toggle-reference-stack") {
+    state.workflowModelChatReferencesPinned = !state.workflowModelChatReferencesPinned;
+    setModelChatReferencePanel(state.workflowModelChatReferencesPinned);
+    return;
+  }
+  if (!["remove-attachment"].includes(action)) {
+    state.workflowModelChatReferencesPinned = false;
+    setModelChatReferencePanel(false);
+  }
+  const editor = document.getElementById("model-chat-input");
+  if (editor) state.workflowModelChatDraft = editor.innerText;
+  if (["new", "open"].includes(action)) saveModelChatDraft();
+  if (action === "reuse-user-message") {
+    state.workflowModelChatDraftVersion = ++modelChatDraftSerial;
+    state.workflowModelChatPendingUploads = 0;
+  }
+  if (["pick-model", "pick-type", "set-video-generation-mode", "cycle-video-mode", "new", "open", "reuse-user-message"].includes(action) || target.dataset.modelChatPrompt) {
+    state.workflowModelChatUploadRole = "reference";
+    state.workflowModelChatUploadMenuOpen = false;
+    state.workflowModelChatMentionOpen = false;
+    state.workflowModelChatMentionAnchor = null;
+    state.workflowModelChatParkedOpen = false;
+  }
+  if (["remove-attachment", "pick-type", "pick-model", "set-video-generation-mode", "reuse-user-message", "new", "open", "confirm-delete", "swap-frames", "extension-direction"].includes(action) || action?.startsWith("set-video-") || action?.startsWith("set-image-") || target.dataset.modelChatPrompt) clearModelChatErrors();
+  if (action === "upload-slot") {
+    state.workflowModelChatUploadRole = target.dataset.uploadRole;
+    state.workflowModelChatUploadMenuOpen = true;
+    renderWorkflowModelChat();
+    return;
+  }
+  if (action === "swap-frames") {
+    state.workflowModelChatRoleRequests.first = null;
+    state.workflowModelChatRoleRequests.last = null;
+    state.workflowModelChatAttachments.forEach(item => { if (item.role === "first") item.role = "last"; else if (item.role === "last") item.role = "first"; });
+    renderWorkflowModelChat();
+    return;
+  }
+  if (action === "extension-direction") {
+    state.workflowModelChatExtensionDirection = target.dataset.direction;
+    state.workflowModelPickerOpen = false;
+    renderWorkflowModelChat();
+    return;
+  }
   const activeChat = () => state.workflowModelChats.find((item) => item.id === state.workflowModelChatId);
   if (target.dataset.modelChatPrompt) {
     const presets = {
-      video: { type: "video", model: "sd2.0", videoMode: "智能多帧模式", videoRatio: "16:9", videoResolution: "1080P", videoCount: "1", videoDuration: 5 },
+      video: { type: "video", model: "sd2.0", videoMode: "首尾帧模式", videoRatio: "16:9", videoResolution: "1080P", videoCount: "1", videoDuration: 5 },
       image: { type: "image", model: "gpt-image-2", imageRatio: "1:1", imageResolution: "2K", imageCount: "1", imageWidth: 2048, imageHeight: 2048 },
       text: { type: "text", model: "Gemini 3.1 Pro" },
     };
@@ -8176,6 +8465,7 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     if (preset.imageCount) state.workflowModelChatImageCount = preset.imageCount;
     if (preset.imageWidth) state.workflowModelChatImageWidth = preset.imageWidth;
     if (preset.imageHeight) state.workflowModelChatImageHeight = preset.imageHeight;
+    applyModelChatMaterialChange();
     state.workflowModelPickerOpen = false;
     state.workflowModelChatMentionOpen = false;
     renderWorkflowModelChat();
@@ -8185,14 +8475,17 @@ workflowModelChatContent?.addEventListener("click", (event) => {
   if (action === "reuse-user-message") {
     const message = activeChat()?.messages?.[Number(target.dataset.messageIndex)];
     if (!message || message.role !== "user") return;
+    if (message.settings) Object.assign(state, message.settings);
     state.workflowModelChatDraft = message.text === "请参考已上传素材。" ? "" : message.text;
     state.workflowModelChatAttachments = (message.attachments || []).map((item) => ({ ...item, id: `reused-${Date.now()}-${item.id}` }));
+    state.workflowModelChatKnownMaterials = state.workflowModelChatAttachments.map(({id, label}) => ({id, label}));
     state.workflowModelChatMentionOpen = false;
     renderWorkflowModelChat();
     window.setTimeout(focusModelChatEditorAtEnd, 0);
     return;
   }
   if (action === "toggle-upload") {
+    state.workflowModelChatUploadRole = "reference";
     state.workflowModelChatUploadMenuOpen = !state.workflowModelChatUploadMenuOpen;
     state.workflowModelChatMentionOpen = false;
     state.workflowModelChatMentionAnchor = null;
@@ -8207,6 +8500,7 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     state.workflowModelChatUploadMenuOpen = false;
     if (input) {
       input.accept = accepts[kind];
+      input.multiple = state.workflowModelChatUploadRole === "reference";
       input.click();
     }
     return;
@@ -8279,7 +8573,7 @@ workflowModelChatContent?.addEventListener("click", (event) => {
   }
   if (action === "add-result-reference") {
     const kind = target.dataset.resultType === "video" ? "video" : "image";
-    state.workflowModelChatAttachments.push({
+    addModelChatAttachments([{
       id: `result-reference-${Date.now()}`,
       kind,
       label: kind === "video" ? "生成视频" : "生成图片",
@@ -8287,7 +8581,7 @@ workflowModelChatContent?.addEventListener("click", (event) => {
       url: target.dataset.resultSrc,
       duration: target.dataset.resultDuration || "",
       source: "模型生成结果",
-    });
+    }]);
     state.workflowModelChatPreview = null;
     renderWorkflowModelChat();
     return;
@@ -8349,30 +8643,36 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     const sourceKey = source === "team" ? "project" : source;
     const category = state.workflowModelChatSystemAssetCategory;
     const index = Number(target.dataset.systemAssetIndex || 0);
-    const kind = target.dataset.systemAssetType === "audio" ? "audio" : "image";
+    const kind = ["audio", "video"].includes(target.dataset.systemAssetType) ? target.dataset.systemAssetType : "image";
     const label = workflowReferenceAssetName(sourceKey, category, index).replace(/^项目/, source === "team" ? "团队" : "项目");
-    const key = `${source}|${category}|${index}`;
+    const key = `${source}|${category}|${index}|${kind}`;
     const attachment = {
       id: `system-attachment-${source}-${category}-${index}`,
       kind,
       label,
       fileName: label,
       url: kind === "image" ? workflowReferenceVisual("image", index) : "",
-      duration: kind === "audio" ? "00:18" : "",
+      duration: kind === "audio" ? "00:18" : kind === "video" ? "00:12" : "",
       source: source === "team" ? "团队资产库" : workflowReferenceLibraryNames[source],
       key,
     };
     const selections = state.workflowModelChatSystemAssetSelections || [];
     state.workflowModelChatSystemAssetSelections = selections.some((item) => item.key === key)
       ? selections.filter((item) => item.key !== key)
-      : [...selections, attachment];
+      : state.workflowModelChatUploadRole === "reference" ? [...selections, attachment] : [attachment];
     renderWorkflowModelChat();
     return;
   }
   if (action === "confirm-system-assets") {
     const selections = state.workflowModelChatSystemAssetSelections || [];
     const currentKeys = new Set(state.workflowModelChatAttachments.map((item) => item.key).filter(Boolean));
-    state.workflowModelChatAttachments.push(...selections.filter((item) => !currentKeys.has(item.key)));
+    const additions = selections.filter((item) => !currentKeys.has(item.key));
+    addModelChatAttachments(additions, state.workflowModelChatUploadRole);
+    if (!additions.length && state.workflowModelChatUploadRole !== "reference" && selections[0]) {
+      const existing = state.workflowModelChatAttachments.find(item => item.key === selections[0].key);
+      if (existing) assignModelChatRole(existing.id, state.workflowModelChatUploadRole);
+    }
+    state.workflowModelChatUploadRole = "reference";
     state.workflowModelChatSystemAssetSelections = [];
     state.workflowModelChatSystemAssetsOpen = false;
     state.workflowModelChatSystemAssetMultiSelect = false;
@@ -8382,6 +8682,8 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     return;
   }
   if (action === "remove-attachment") {
+    const removed = state.workflowModelChatAttachments.find(item => item.id === target.dataset.attachmentId);
+    if (removed?.role) state.workflowModelChatRoleRequests[removed.role] = null;
     state.workflowModelChatAttachments = state.workflowModelChatAttachments.filter((item) => item.id !== target.dataset.attachmentId);
     renderWorkflowModelChat();
     return;
@@ -8394,7 +8696,7 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     return;
   }
   if (action === "mention-attachment") {
-    const item = state.workflowModelChatAttachments.find((attachment) => attachment.id === target.dataset.attachmentId);
+    const item = ModelChatRules.partition(getModelChatInputConfig(), state.workflowModelChatAttachments).active.find(attachment => attachment.id === target.dataset.attachmentId);
     if (item) state.workflowModelChatDraft = `${state.workflowModelChatDraft}${state.workflowModelChatDraft ? " " : ""}@${item.label}`;
     state.workflowModelChatMentionOpen = false;
     state.workflowModelChatMentionAnchor = null;
@@ -8403,23 +8705,11 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     return;
   }
   if (action === "new") {
-    const emptyChat = state.workflowModelChats.find((item) => item.title === "新对话" && !item.messages?.length);
-    if (emptyChat) {
-      state.workflowModelChatId = emptyChat.id;
-      state.workflowModelChatModel = emptyChat.model;
-      state.workflowModelChatType = emptyChat.type;
-      state.workflowModelPickerOpen = false;
-      state.workflowModelChatDraft = "";
-      state.workflowModelChatAttachments = [];
-      renderWorkflowModelChat();
-      return;
-    }
     const id = `model-chat-${Date.now()}`;
-    state.workflowModelChats.unshift({ id, title: "新对话", time: "今天", createdAt: new Date().toISOString(), pinned: false, model: state.workflowModelChatModel, type: state.workflowModelChatType, messages: [] });
-    state.workflowModelChatId = id;
+    const chat = { id, title: "新对话", time: "今天", createdAt: new Date().toISOString(), pinned: false, model: state.workflowModelChatModel, type: state.workflowModelChatType, messages: [] };
+    state.workflowModelChats.unshift(chat);
+    restoreModelChatDraft(chat);
     state.workflowModelPickerOpen = false;
-    state.workflowModelChatDraft = "";
-    state.workflowModelChatAttachments = [];
     saveWorkflowModelChats();
     renderWorkflowModelChat();
     return;
@@ -8427,14 +8717,10 @@ workflowModelChatContent?.addEventListener("click", (event) => {
   if (action === "open") {
     const chat = state.workflowModelChats.find((item) => item.id === target.dataset.chatId);
     if (chat) {
-      state.workflowModelChatId = chat.id;
-      state.workflowModelChatModel = chat.model;
-      state.workflowModelChatType = chat.type;
+      restoreModelChatDraft(chat);
       state.workflowModelPickerOpen = false;
       state.workflowModelChatMenuId = null;
       state.workflowModelChatRenaming = false;
-      state.workflowModelChatDraft = "";
-      state.workflowModelChatAttachments = [];
       renderWorkflowModelChat();
     }
     return;
@@ -8450,18 +8736,24 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     return;
   }
   if (action === "pick-type") {
-    const model = workflowModelCatalog.find((item) => item.type === target.dataset.type);
+    state.workflowModelChatModelByType[state.workflowModelChatType] = state.workflowModelChatModel;
+    const remembered = state.workflowModelChatModelByType[target.dataset.type];
+    const candidates = workflowModelCatalog.filter(item => item.type === target.dataset.type && ModelChatRules.supportsMode({type:item.type, model:item.name, mode:state.workflowModelChatVideoMode}));
+    const model = candidates.find(item => item.name === remembered) || candidates[0];
     if (model) {
       state.workflowModelChatModel = model.name;
       state.workflowModelChatType = model.type;
+      applyModelChatMaterialChange();
     }
     state.workflowModelPickerOpen = false;
     renderWorkflowModelChat();
     return;
   }
   if (action === "pick-model") {
+    if (!ModelChatRules.supportsMode({type: target.dataset.type, model: target.dataset.model, mode: state.workflowModelChatVideoMode})) return;
     state.workflowModelChatModel = target.dataset.model;
     state.workflowModelChatType = target.dataset.type;
+    applyModelChatMaterialChange(false);
     state.workflowModelPickerOpen = false;
     renderWorkflowModelChat();
     return;
@@ -8472,14 +8764,19 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     renderWorkflowModelChat();
     return;
   }
-  if (["toggle-video-generation-mode", "toggle-video-spec", "toggle-video-duration", "toggle-image-spec"].includes(action)) {
+  if (["toggle-video-generation-mode", "toggle-video-spec", "toggle-video-duration", "toggle-video-extension", "toggle-image-spec"].includes(action)) {
     const picker = action.replace("toggle-", "");
     state.workflowModelPickerOpen = state.workflowModelPickerOpen === picker ? false : picker;
     renderWorkflowModelChat();
     return;
   }
   if (action === "set-video-generation-mode") {
-    state.workflowModelChatVideoMode = `${target.dataset.videoGenerationMode || "全能参考"}模式`;
+    const nextMode = ModelChatRules.normalizeMode(target.dataset.videoGenerationMode || "全能参考");
+    if (!getModelChatInputConfig().modes.includes(nextMode)) return;
+    if (nextMode !== ModelChatRules.normalizeMode(state.workflowModelChatVideoMode)) {
+      state.workflowModelChatVideoMode = `${nextMode}模式`;
+      applyModelChatMaterialChange();
+    }
     state.workflowModelPickerOpen = false;
     renderWorkflowModelChat();
     return;
@@ -8515,9 +8812,11 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     return;
   }
   if (action === "cycle-video-mode") {
-    const modes = ["全能参考模式", "首尾帧模式", "关键帧模式"];
+    const modes = getModelChatInputConfig().modes.map(mode => `${mode}模式`);
     const currentIndex = modes.indexOf(state.workflowModelChatVideoMode);
     state.workflowModelChatVideoMode = modes[(currentIndex + 1) % modes.length];
+    applyModelChatMaterialChange();
+    clearModelChatErrors();
     renderWorkflowModelChat();
     return;
   }
@@ -8576,10 +8875,8 @@ workflowModelChatContent?.addEventListener("click", (event) => {
       const id = `model-chat-${Date.now()}`;
       state.workflowModelChats.push({ id, title: "新对话", time: "今天", createdAt: new Date().toISOString(), pinned: false, model: "sd2.0", type: "video", messages: [] });
     }
-    const next = state.workflowModelChats[0];
-    state.workflowModelChatId = next.id;
-    state.workflowModelChatModel = next.model;
-    state.workflowModelChatType = next.type;
+    modelChatDrafts.delete(chat.id);
+    if (state.workflowModelChatId === chat.id) restoreModelChatDraft(state.workflowModelChats[0]);
     state.workflowModelChatMenuId = null;
     state.workflowModelChatDeleteId = null;
     saveWorkflowModelChats();
@@ -8588,14 +8885,25 @@ workflowModelChatContent?.addEventListener("click", (event) => {
   }
   if (action === "send") {
     const input = document.getElementById("model-chat-input");
-    const text = input?.innerText.trim() || state.workflowModelChatDraft.trim();
+    const text = input ? input.innerText.trim() : state.workflowModelChatDraft.trim();
     const chat = activeChat();
-    const attachments = state.workflowModelChatAttachments.map((item) => ({ ...item }));
-    if ((!text && !attachments.length) || !chat) return;
+    const config = getModelChatInputConfig();
+    const submission = ModelChatRules.prepareSubmission({ config, attachments: state.workflowModelChatAttachments, prompt: text, knownMaterials: state.workflowModelChatKnownMaterials });
+    const attachments = submission.active;
+    if (!chat) return;
+    state.workflowModelChatDraft = text;
+    state.workflowModelChatErrors = submission.errors;
+    if (state.workflowModelChatPendingUploads) state.workflowModelChatErrors.push("请等待素材读取完成后重试");
+    if (state.workflowModelChatErrors.length) {
+      renderWorkflowModelChat();
+      workflowModelChatContent.querySelector(".model-chat-send")?.focus();
+      return;
+    }
     if (chat.title === "新对话") chat.title = (text || attachments[0]?.label || "未命名对话").replace(/\s+/g, " ").slice(0, 18);
     chat.model = state.workflowModelChatModel;
     chat.type = state.workflowModelChatType;
-    chat.messages.push({ role: "user", text: text || "请参考已上传素材。", attachments });
+    const settings = Object.fromEntries(["Type", "Model", "VideoMode", "VideoRatio", "VideoResolution", "VideoCount", "VideoDuration", "ImageRatio", "ImageResolution", "ImageCount", "ImageWidth", "ImageHeight", "ExtensionDirection"].map(key => [`workflowModelChat${key}`, state[`workflowModelChat${key}`]]));
+    chat.messages.push({ role: "user", text: text || "请参考已上传素材。", attachments, settings });
     const reply = state.workflowModelChatType === "video" ? "已收到。将按当前视频参数生成，可继续补充参考素材或修改镜头语言。" : state.workflowModelChatType === "image" ? "已收到。将按当前图片参数生成，你可以继续描述构图或视觉风格。" : "已收到。我会根据当前对话上下文继续创作。";
     const generatedMedia = state.workflowModelChatType === "video"
       ? [{ kind: "video" }, { kind: "video" }]
@@ -8604,13 +8912,19 @@ workflowModelChatContent?.addEventListener("click", (event) => {
         : undefined;
     chat.messages.push({ role: "assistant", text: reply, media: generatedMedia });
     state.workflowModelChatDraft = "";
-    state.workflowModelChatAttachments = [];
+    const parkedIds = new Set(submission.parked.map(item => item.id));
+    state.workflowModelChatAttachments = state.workflowModelChatAttachments.filter(item => parkedIds.has(item.id));
+    state.workflowModelChatKnownMaterials = state.workflowModelChatAttachments.map(({id, label}) => ({id, label}));
     state.workflowModelChatMentionOpen = false;
     state.workflowModelChatMentionAnchor = null;
     saveWorkflowModelChats();
     renderWorkflowModelChat();
   }
 });
+
+workflowModelChatContent?.addEventListener("toggle", event => {
+  if (event.target.matches(".model-chat-parked") && event.target.isConnected) state.workflowModelChatParkedOpen = event.target.open;
+}, true);
 
 workflowModelChatContent?.addEventListener("input", (event) => {
   if (event.target.matches("[data-model-chat-system-search]")) {
@@ -8622,8 +8936,9 @@ workflowModelChatContent?.addEventListener("input", (event) => {
     return;
   }
   if (event.target.id !== "model-chat-input") return;
-  state.workflowModelChatDraft = event.target.innerText.replace(/\n/g, " ");
-  if (/(^|\s)@$/.test(state.workflowModelChatDraft)) {
+  clearModelChatErrors();
+  state.workflowModelChatDraft = event.target.innerText;
+  if (/(^|\s)@$/.test(state.workflowModelChatDraft) && ModelChatRules.partition(getModelChatInputConfig(), state.workflowModelChatAttachments).active.length) {
     state.workflowModelChatMentionAnchor = modelChatMentionAnchorAtCaret();
     state.workflowModelChatMentionOpen = true;
     state.workflowModelChatUploadMenuOpen = false;
@@ -8648,7 +8963,8 @@ workflowModelChatContent?.addEventListener("focusout", (event) => {
   if (event.target.matches("[data-model-chat-rename-input]")) saveModelChatListRename(event.target);
 });
 
-workflowModelChatContent?.addEventListener("change", (event) => {
+workflowModelChatContent?.addEventListener("change", async (event) => {
+  clearModelChatErrors();
   if (event.target.matches("[data-model-chat-duration]")) {
     state.workflowModelChatVideoDuration = Number(event.target.value || 5);
     renderWorkflowModelChat();
@@ -8665,20 +8981,36 @@ workflowModelChatContent?.addEventListener("change", (event) => {
     return;
   }
   if (event.target.id !== "model-chat-file-input") return;
-  const kind = state.workflowModelChatUploadKind;
-  Array.from(event.target.files || []).forEach((file, index) => {
-    const url = kind === "image" ? URL.createObjectURL(file) : "";
-    state.workflowModelChatAttachments.push({
-      id: `attachment-${Date.now()}-${index}`,
-      kind,
-      label: file.name,
-      fileName: file.name,
-      url,
-      duration: kind === "video" ? "00:12" : kind === "audio" ? "00:18" : "",
-    });
-  });
+  const files = Array.from(event.target.files || []);
+  if (!files.length) return;
+  const role = state.workflowModelChatUploadRole;
+  const roleRequest = Symbol("upload-role");
+  if (role !== "reference") state.workflowModelChatRoleRequests[role] = roleRequest;
+  const chatId = state.workflowModelChatId;
+  const draftVersion = state.workflowModelChatDraftVersion;
+  const modeVersion = state.workflowModelChatMaterialModeVersion;
+  state.workflowModelChatUploadSequence = Math.max(state.workflowModelChatUploadSequence || 0, ...state.workflowModelChatAttachments.map(item => item.uploadOrder || 0));
+  const uploadOrders = files.map(() => ++state.workflowModelChatUploadSequence);
+  state.workflowModelChatUploadRole = "reference";
   event.target.value = "";
+  state.workflowModelChatPendingUploads = (state.workflowModelChatPendingUploads || 0) + files.length;
+  state.workflowModelChatUploadMenuOpen = false;
   renderWorkflowModelChat();
+  const items = await Promise.all(files.map(async (file, index) => ({...await readModelChatFile(file), uploadOrder: uploadOrders[index]})));
+  const draft = state.workflowModelChatId === chatId ? state : modelChatDrafts.get(chatId);
+  if (!draft || draft.workflowModelChatDraftVersion !== draftVersion) {
+    items.forEach(item => URL.revokeObjectURL(item.url));
+    return;
+  }
+  draft.workflowModelChatPendingUploads = Math.max(0, draft.workflowModelChatPendingUploads - files.length);
+  addModelChatAttachments(items, role === "reference" || draft.workflowModelChatRoleRequests[role] === roleRequest ? role : "reference", draft);
+  if (draft.workflowModelChatMaterialModeVersion !== modeVersion) applyModelChatMaterialChange(true, draft);
+  if (draft === state) {
+    const readFailure = items.some(item => item.status === "error");
+    if (readFailure) state.workflowModelChatErrors = ["素材读取失败，请移除后重新上传"];
+    renderWorkflowModelChat();
+    if (readFailure) workflowModelChatContent.querySelector(".model-chat-send")?.focus();
+  }
 });
 
 let workflowRecyclePlaybackTimer = null;
