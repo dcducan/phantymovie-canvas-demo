@@ -3895,6 +3895,7 @@ const renderWorkflowModelChat = () => {
         </footer>
       </section>
     </section>${systemAssetsModal}${previewModal}${deleteModal}${saveModal}`;
+  ModelChatBenefits.decorate(workflowModelChatContent, state, chat);
   if (state.workflowModelChatReferencesOpen) positionModelChatReferencePanel();
   if (state.workflowModelChatMentionOpen && !anchor) {
     const mentionMenuElement = workflowModelChatContent.querySelector(".model-chat-mention-menu");
@@ -8440,6 +8441,33 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     return;
   }
   const activeChat = () => state.workflowModelChats.find((item) => item.id === state.workflowModelChatId);
+  if (action === "dismiss-benefit" || action === "benefit-info") {
+    if (action === "dismiss-benefit") ModelChatBenefits.dismiss();
+    else ModelChatBenefits.open();
+    renderWorkflowModelChat();
+    return;
+  }
+  if (action === "prefer-result") {
+    const message = activeChat()?.messages[Number(target.dataset.messageIndex)];
+    const index = Number(target.dataset.outputIndex);
+    if (!message?.preference || message.preference.locked || !Number.isInteger(index) || !message.media[index]) return;
+    message.preference.selected = index;
+    const scroll = workflowModelChatContent.querySelector('.model-chat-messages')?.scrollTop;
+    saveWorkflowModelChats();
+    renderWorkflowModelChat();
+    workflowModelChatContent.querySelector('.model-chat-messages')?.scrollTo(0, scroll || 0);
+    return;
+  }
+  if (action === "show-pending-preference" || (action === "send" && ModelChatBenefits.pending(state.workflowModelChats))) {
+    const pending = ModelChatBenefits.pending(state.workflowModelChats);
+    if (pending && pending.chat.id !== state.workflowModelChatId) {
+      saveModelChatDraft();
+      restoreModelChatDraft(pending.chat);
+    }
+    renderWorkflowModelChat();
+    ModelChatBenefits.reveal(workflowModelChatContent);
+    return;
+  }
   if (target.dataset.modelChatPrompt) {
     const presets = {
       video: { type: "video", model: "sd2.0", videoMode: "首尾帧模式", videoRatio: "16:9", videoResolution: "1080P", videoCount: "1", videoDuration: 5 },
@@ -8865,6 +8893,14 @@ workflowModelChatContent?.addEventListener("click", (event) => {
   }
   if (action === "confirm-delete") {
     const chat = state.workflowModelChats.find((item) => item.id === state.workflowModelChatDeleteId);
+    if (chat?.messages.some(message => message.preference && message.preference.selected == null)) {
+      state.workflowModelChatDeleteId = null;
+      saveModelChatDraft();
+      restoreModelChatDraft(chat);
+      renderWorkflowModelChat();
+      ModelChatBenefits.reveal(workflowModelChatContent);
+      return;
+    }
     if (!chat) {
       state.workflowModelChatDeleteId = null;
       renderWorkflowModelChat();
@@ -8903,14 +8939,17 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     chat.model = state.workflowModelChatModel;
     chat.type = state.workflowModelChatType;
     const settings = Object.fromEntries(["Type", "Model", "VideoMode", "VideoRatio", "VideoResolution", "VideoCount", "VideoDuration", "ImageRatio", "ImageResolution", "ImageCount", "ImageWidth", "ImageHeight", "ExtensionDirection"].map(key => [`workflowModelChat${key}`, state[`workflowModelChat${key}`]]));
+    state.workflowModelChats.forEach(item => item.messages.forEach(message => {
+      if (message.preference?.selected != null) message.preference.locked = true;
+    }));
     chat.messages.push({ role: "user", text: text || "请参考已上传素材。", attachments, settings });
     const reply = state.workflowModelChatType === "video" ? "已收到。将按当前视频参数生成，可继续补充参考素材或修改镜头语言。" : state.workflowModelChatType === "image" ? "已收到。将按当前图片参数生成，你可以继续描述构图或视觉风格。" : "已收到。我会根据当前对话上下文继续创作。";
     const generatedMedia = state.workflowModelChatType === "video"
-      ? [{ kind: "video" }, { kind: "video" }]
+      ? Array.from({ length: Number(state.workflowModelChatVideoCount) + 1 }, () => ({ kind: "video" }))
       : state.workflowModelChatType === "image"
         ? [{ kind: "image" }, { kind: "image" }, { kind: "image" }]
         : undefined;
-    chat.messages.push({ role: "assistant", text: reply, media: generatedMedia });
+    chat.messages.push({ role: "assistant", text: reply, media: generatedMedia, ...(state.workflowModelChatType === "video" ? { preference: { selected: null, locked: false } } : {}) });
     state.workflowModelChatDraft = "";
     const parkedIds = new Set(submission.parked.map(item => item.id));
     state.workflowModelChatAttachments = state.workflowModelChatAttachments.filter(item => parkedIds.has(item.id));
@@ -8919,6 +8958,7 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     state.workflowModelChatMentionAnchor = null;
     saveWorkflowModelChats();
     renderWorkflowModelChat();
+    if (state.workflowModelChatType === "video") ModelChatBenefits.reveal(workflowModelChatContent);
   }
 });
 
