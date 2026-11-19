@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PhanthyMovie 项目列表</title>
-    <link rel="stylesheet" href="./styles.css?v=voice-studio-style-v2" />
+    <link rel="stylesheet" href="./styles.css?v=video-slots-v8" />
     <link rel="stylesheet" href="./model-chat-input.css?v=8" />
     <link rel="stylesheet" href="./model-chat-benefits.css?v=4" />
     <link rel="stylesheet" href="./assets/vendor/driverjs/driver.css" />
@@ -19,6 +19,10 @@
       <div class="ambient ambient-c"></div>
 
       <header class="topbar">
+        <div class="topbar-brand-group">
+          <button class="account-back-button" type="button" id="account-back-trigger" aria-label="返回上一工作页面" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>
+          </button>
         <button class="brand" type="button" id="brand-home-trigger" aria-label="返回创作中心">
           <img
             class="brand-icon"
@@ -31,6 +35,7 @@
             alt="PhanthyMovie"
           />
         </button>
+        </div>
 
         <nav class="topbar-nav" aria-label="主导航">
           <button class="topbar-nav-item active" type="button" data-nav-target="home">创作中心</button>
@@ -49,7 +54,7 @@
           <button class="icon-button dimmed" type="button" aria-label="提醒">
             <img src="./assets/icons/bell.svg" alt="" />
           </button>
-          <button class="avatar-button" type="button" id="avatar-trigger" aria-label="用户头像">
+          <button class="avatar-button" type="button" id="avatar-trigger" aria-label="用户头像" aria-expanded="false" aria-controls="avatar-panel">
             <img src="./assets/images/avatar-sunny.jpg" alt="" />
           </button>
         </div>
@@ -57,29 +62,29 @@
 
       <div class="floating-layer">
         <div class="avatar-panel" id="avatar-panel">
+          <div class="avatar-view-switch" aria-label="原型视角"><span>原型视角</span><button type="button" data-view="main">主账号</button><button type="button" data-view="sub">子账号</button></div>
           <div class="avatar-notice">
             <p>您尚未设置密码，建议立即设置以保障账户安全</p>
             <div class="avatar-notice-actions">
-              <button type="button" class="accent-link">立即设置</button>
-              <button type="button" class="muted-link">稍后</button>
+              <button type="button" class="accent-link" id="avatar-password-setup">立即设置</button>
+              <button type="button" class="muted-link" id="avatar-password-later">稍后</button>
             </div>
           </div>
 
           <div class="avatar-profile">
             <img src="./assets/images/avatar-sunny.jpg" alt="Sunny" />
             <div>
-              <strong>Sunny</strong>
+              <div class="avatar-name-row"><strong>Sunny</strong><div class="avatar-enterprise-badge" id="avatar-enterprise-badge" hidden title="独立于会员等级的企业级折扣权益">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 17 5v5c0 4-7 8-7 8s-7-4-7-8V5Z"/><path d="m6.5 10 2.3 2.3 4.7-4.6"/></svg><span>企业级折扣</span>
+          </div></div>
               <span>138****0000</span>
             </div>
           </div>
 
           <div class="avatar-stat-card">
-            <div>
-              <strong>专业版</strong>
-              <span>578天</span>
-            </div>
-            <button type="button" class="accent-link">管理</button>
+            <div><strong>个人标准版</strong><span>578天</span></div>
           </div>
+
 
           <div class="avatar-balance-card">
             <div>
@@ -92,19 +97,19 @@
             </div>
           </div>
 
-          <div class="avatar-links">
-            <button type="button">账号设置</button>
-            <button type="button">交易记录</button>
-            <button type="button">我的消耗明细</button>
-            <button type="button">AI水印设置</button>
-            <button type="button" id="creator-center-trigger">创作主页</button>
-            <button type="button" id="review-center-trigger">审核中心</button>
-            <button type="button" id="contact-support-trigger">联系客服</button>
-          </div>
+          <button class="au-button au-recharge-button avatar-recharge-button" type="button" id="avatar-recharge-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13"/><path d="M12 8H8a3 3 0 1 1 3-3zm0 0h4a3 3 0 1 0-3-3z"/></svg><span>充值中心</span></button>
 
-          <div class="avatar-logout">
-            <button type="button">退出登录</button>
-          </div>
+          <nav class="avatar-links" aria-label="个人菜单">
+            <button type="button" id="account-settings-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6 19v-2a6 6 0 0 1 12 0v2"/></svg><span>账号设置</span></button>
+            <button type="button" id="creator-center-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 10 8-7 8 7v11H4zM9 21v-8h6v8"/></svg><span>创作主页</span></button>
+            <button type="button" id="account-management-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7V3H3v18h18v-6h-4a4 4 0 0 1 0-8h4Zm0 0v8m-4-4h1"/></svg><span>账户管理</span></button>
+            <button type="button" data-account-menu="team"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="4"/><path d="M3 22v-4a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v4Z"/></svg><span>团队管理</span></button>
+            <button type="button" data-account-menu="watermark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-1 3-3 1-2 4 2 2v4l4 2 3-1 3 1 4-2v-4l2-2-2-4-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/></svg><span>AI 水印设置</span></button>
+            <button type="button" data-wallet-entry="expense"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5H3v16h4M7 3h14v20H7zM11 9h6m-6 5h6"/></svg><span>我的消耗明细</span></button>
+            <button type="button" data-account-menu="invoice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2Z"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span>开具发票</span></button>
+            <button type="button" id="contact-support-trigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13h4v8H3zm14 0h4v8h-4"/></svg><span>联系客服</span></button>
+          </nav>
+          <div class="avatar-logout"><button type="button" data-account-menu="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H3v18h9m-4-9h14m-5-5 5 5-5 5"/></svg><span>退出登录</span></button></div>
         </div>
 
       </div>
@@ -213,6 +218,10 @@
         </div>
       </section>
 
+      <section class="account-settings-view is-hidden" id="account-settings-view"></section>
+      <section class="wallet-view is-hidden" id="wallet-view"></section>
+      <section class="team-management-view au-scope is-hidden" id="team-management-view"></section>
+      <section class="team-dashboard-view au-scope is-hidden" id="team-dashboard-view"></section>
       <section class="creator-center-view is-hidden" id="creator-center-view">
         <div class="creator-center-head">
           <div class="creator-profile">
@@ -224,13 +233,12 @@
           </div>
         </div>
 
-        <div class="creator-tabs" role="tablist" aria-label="创作中心内容">
-          <button class="creator-tab active" type="button" role="tab" aria-selected="true">视频</button>
+        <div class="creator-tabs au-content-tabs" role="tablist" aria-label="创作中心内容">
+          <button class="creator-tab active" type="button" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2v8l-4-2z"/></svg><span>视频</span></button>
         </div>
 
         <div class="creator-video-actions">
           <button class="pill create-pill creator-publish-button" type="button" id="publish-video-trigger">
-            <img src="./assets/icons/upload.svg" alt="" />
             <span>发布视频</span>
           </button>
         </div>
@@ -889,11 +897,8 @@
           </div>
           <div class="modal-body publish-video-modal-body">
             <section class="form-section">
-              <div class="section-label">
-                <img src="./assets/icons/text.svg" alt="" />
-                <span>视频名称</span>
-              </div>
-              <input class="dark-input" id="publish-video-name-input" type="text" placeholder="输入视频名称..." />
+              <label class="section-label" for="publish-video-name-input">视频名称</label>
+              <input class="dark-input au-field" id="publish-video-name-input" type="text" placeholder="输入视频名称..." />
             </section>
 
             <section class="publish-upload-grid">
@@ -913,6 +918,7 @@
               </button>
             </section>
           </div>
+          <p class="au-error creator-form-error" id="publish-video-error" role="alert" hidden></p>
           <div class="modal-footer">
             <button class="pill ghost-footer-pill compact-footer-pill" type="button" data-close-modal="publish-video-modal">取消</button>
             <button class="pill confirm-footer-pill compact-footer-pill" type="button" id="confirm-publish-video-trigger">发布</button>
@@ -1025,15 +1031,28 @@
 
     </main>
 
+    <link rel="stylesheet" href="./account-settings.css?v=5" />
+    <link rel="stylesheet" href="./account-polish.css?v=2" />
+    <script src="./account-components.js?v=7"></script>
+    <script src="./account-settings.js?v=19"></script>
+    <script src="./account-security.js?v=9"></script>
+    <link rel="stylesheet" href="./account-wallet.css?v=1" />
+    <script src="./account-wallet.js?v=library-11"></script>
     <script src="./doubao-voice.js?v=audio-models-v3"></script>
     <script src="./model-chat-rules.js?v=4"></script>
     <script src="./model-chat-benefits.js?v=4"></script>
-    <script src="./script.js?v=model-chat-benefits-v1"></script>
+    <script src="./account-center.js?v=23"></script>
+    <script src="./script.js?v=account-center-v10"></script>
     <script src="./timeline-export.js"></script>
     <script src="./assets/vendor/driverjs/driver.js"></script>
     <script src="./home-onboarding.js?v=9"></script>
     <script src="./workspace-onboarding.js?v=4"></script>
     <script src="./refund-notifications.js?v=1"></script>
     <script src="./notification-center.js?v=1"></script>
+    <link rel="stylesheet" href="./account-ui.css?v=27" />
+    <link rel="stylesheet" href="./account-components.css?v=20" />
+    <link rel="stylesheet" href="./account-menu.css?v=17" />
+    <link rel="stylesheet" href="./creator-center.css?v=3" />
+    <script src="./account-menu.js?v=12"></script>
   </body>
 </html>

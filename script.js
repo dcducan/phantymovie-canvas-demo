@@ -1193,6 +1193,10 @@ const workflowModelChatContent = document.getElementById("workflow-model-chat-co
 const detailView = document.getElementById("canvas-detail-view");
 const canvasStage = document.getElementById("canvas-stage");
 const brandHomeTrigger = document.getElementById("brand-home-trigger");
+const accountBackTrigger = document.getElementById("account-back-trigger");
+let accountReturnRoute = "#/home";
+let lastWorkspaceRoute = "#/home";
+let wasInAccountArea = false;
 const topbarNav = document.querySelector(".topbar-nav");
 const homeProjectCount = document.getElementById("home-project-count");
 const homeVideoGrid = document.getElementById("home-video-grid");
@@ -4204,6 +4208,11 @@ const currentMenuLabels = () =>
     : { edit: "重命名", delete: "删除", upload: "上传封面" };
 
 const routeFromState = () => {
+  if (state.currentView === "team-dashboard") return "#/team-management/dashboard";
+  if (state.currentView === "transactions") return "#/transactions";
+  if (state.currentView === "team-management") return "#/team-management";
+  if (state.currentView === "account-management") return "#/account-management";
+  if (state.currentView === "account-settings") return "#/account-settings";
   if (state.currentView === "canvas-share" && state.currentProjectId && state.currentCanvasId) {
     return `#/share/project/${state.currentProjectId}/canvas/${state.currentCanvasId}`;
   }
@@ -4307,6 +4316,33 @@ const restoreNavigationState = () => {
     state.currentView = "creator-center";
     state.currentProjectId = null;
     state.currentCanvasId = null;
+    return;
+  }
+
+  if (window.location.hash === "#/transactions") {
+    state.currentView = "transactions";
+    walletTab = "recharge";
+    state.avatarOpen = false;
+    return;
+  }
+  if (window.location.hash === "#/team-management/dashboard") {
+    state.currentView = "team-dashboard";
+    state.avatarOpen = false;
+    return;
+  }
+  if (window.location.hash === "#/team-management") {
+    state.currentView = "team-management";
+    state.avatarOpen = false;
+    return;
+  }
+  if (window.location.hash === "#/account-settings") {
+    state.currentView = "account-settings";
+    state.avatarOpen = false;
+    return;
+  }
+  if (window.location.hash === "#/account-management") {
+    state.currentView = "account-management";
+    state.avatarOpen = false;
     return;
   }
 
@@ -4548,8 +4584,23 @@ const renderReviewVideos = () => {
 };
 
 const syncHeader = () => {
+  const inTeamManagement = state.currentView === "team-management";
+  const inTeamDashboard = state.currentView === "team-dashboard";
+  document.getElementById("team-dashboard-view")?.classList.toggle("is-hidden", !inTeamDashboard);
+  document.getElementById("team-management-view")?.classList.toggle("is-hidden", !inTeamManagement);
+  const inAccountArea = inTeamManagement || inTeamDashboard || ["account-settings", "account-management", "transactions", "creator-center", "review-center"].includes(state.currentView);
+  if (inAccountArea && !wasInAccountArea) accountReturnRoute = lastWorkspaceRoute;
+  if (!inAccountArea) lastWorkspaceRoute = routeFromState();
+  wasInAccountArea = inAccountArea;
+  document.body.classList.toggle("account-area-active", inAccountArea);
+  if (accountBackTrigger) accountBackTrigger.hidden = !inAccountArea;
+  const inAccountManagement = ["account-management", "transactions"].includes(state.currentView);
+  document.getElementById("wallet-view")?.classList.toggle("is-hidden", !inAccountManagement);
+  const inAccountSettings = state.currentView === "account-settings";
+  document.getElementById("account-settings-view")?.classList.toggle("is-hidden", !inAccountSettings);
   const inHomeView = state.currentView === "home";
   const inCreatorCenter = state.currentView === "creator-center";
+  document.body.classList.toggle("creator-center-active", inCreatorCenter);
   const inReviewCenter = state.currentView === "review-center";
   const inCanvasView = state.currentView === "canvases";
   const inCanvasHistory = inCanvasView && state.canvasHistoryOpen;
@@ -4566,7 +4617,7 @@ const syncHeader = () => {
   creatorCenterView?.classList.toggle("is-hidden", !inCreatorCenter);
   reviewCenterView?.classList.toggle("is-hidden", !inReviewCenter);
   workflowHomeView?.classList.toggle("is-hidden", !inWorkflowHome);
-  listView.classList.toggle("is-hidden", inHomeView || inCreatorCenter || inReviewCenter || inWorkflowHome || inCanvasSurface);
+  listView.classList.toggle("is-hidden", inTeamManagement || inTeamDashboard || inAccountManagement || inAccountSettings || inHomeView || inCreatorCenter || inReviewCenter || inWorkflowHome || inCanvasSurface);
   listView.classList.toggle("canvas-list-mode", state.currentView === "canvases");
   listView.classList.toggle("canvas-history-page", inCanvasHistory);
   document.querySelector("#list-view .heading-row")?.classList.toggle("is-hidden", inCanvasHistory);
@@ -4581,7 +4632,7 @@ const syncHeader = () => {
   topbar?.classList.remove("is-hidden");
   topbar?.classList.toggle("is-canvas-detail", inCanvasDetail);
   topbar?.classList.toggle("is-canvas-share", inCanvasShare);
-  topbarNav?.classList.toggle("is-hidden", inCanvasView || inWorkflowHome || inCanvasSurface);
+  topbarNav?.classList.toggle("is-hidden", inAccountArea || inCanvasView || inWorkflowHome || inCanvasSurface);
   sidebar.classList.toggle("is-visible", state.currentView === "canvases");
   sidebar.querySelectorAll("[data-canvas-nav]").forEach((item) => {
     item.classList.toggle("active", (inCanvasHistory && item.dataset.canvasNav === "history") || (!inCanvasHistory && item.dataset.canvasNav === "list"));
@@ -4595,6 +4646,7 @@ const syncHeader = () => {
   if (workflowMainProjectName) workflowMainProjectName.textContent = project?.name || "test";
   if (workflowMainStyleTag) workflowMainStyleTag.textContent = project?.style || "写实";
   avatarPanel.classList.toggle("is-open", state.avatarOpen);
+  avatarTrigger?.setAttribute("aria-expanded", String(state.avatarOpen));
   topbarNav?.querySelectorAll("[data-nav-target]").forEach((item) => {
     const target = item.dataset.navTarget;
     const active =
@@ -4615,6 +4667,26 @@ const renderGrid = () => {
   saveProjectsState();
   persistNavigationState();
   syncHeader();
+  if (state.currentView === "team-dashboard") {
+    document.title = "详细数据看板 · PhanthyMovie";
+    renderDetailedTeamDashboard();
+    return;
+  }
+  if (state.currentView === "team-management") {
+    document.title = "团队管理 · PhanthyMovie";
+    renderTeamManagement();
+    return;
+  }
+  if (["account-management", "transactions"].includes(state.currentView)) {
+    document.title = (state.currentView === "transactions" ? "交易记录" : "账户管理") + " · PhanthyMovie";
+    renderAccountWallet();
+    return;
+  }
+  if (state.currentView === "account-settings") {
+    document.title = "账号设置 · PhanthyMovie";
+    renderAccountSettings();
+    return;
+  }
   if (state.currentView === "home") {
     if (homeProjectCount) {
       homeProjectCount.textContent = "所有生成的项目将自动保存至您的个人库中";
@@ -6722,6 +6794,8 @@ const resetPublishVideoDraft = () => {
   state.publishDraftCoverName = "";
   state.publishDraftVideoName = "";
   if (publishVideoNameInput) publishVideoNameInput.value = "";
+  const publishError = document.getElementById("publish-video-error");
+  if (publishError) {publishError.textContent = ""; publishError.hidden = true;}
   if (publishCoverInput) publishCoverInput.value = "";
   if (publishVideoInput) publishVideoInput.value = "";
   if (publishCoverPreview) {
@@ -9570,6 +9644,12 @@ topbarNav?.addEventListener("click", (event) => {
   renderGrid();
 });
 
+accountBackTrigger?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  state.avatarOpen = false;
+  window.location.hash = accountReturnRoute;
+});
+
 brandHomeTrigger?.addEventListener("click", () => {
   document.querySelectorAll(".modal-backdrop.is-open").forEach((modal) => closeModal(modal));
   closeCanvasPopups();
@@ -9719,6 +9799,14 @@ publishVideoTrigger?.addEventListener("click", openPublishVideoModal);
 publishCoverTrigger?.addEventListener("click", () => publishCoverInput?.click());
 publishVideoFileTrigger?.addEventListener("click", () => publishVideoInput?.click());
 
+const clearPublishVideoError = () => {
+  const error = document.getElementById("publish-video-error");
+  if (error) {error.textContent = ""; error.hidden = true;}
+};
+publishVideoNameInput?.addEventListener("input", clearPublishVideoError);
+publishCoverInput?.addEventListener("change", clearPublishVideoError);
+publishVideoInput?.addEventListener("change", clearPublishVideoError);
+
 publishCoverInput?.addEventListener("change", async () => {
   const file = publishCoverInput.files?.[0];
   if (!file) return;
@@ -9740,18 +9828,12 @@ publishVideoInput?.addEventListener("change", () => {
 
 confirmPublishVideoTrigger?.addEventListener("click", () => {
   const title = publishVideoNameInput?.value.trim();
-  if (!title) {
-    window.alert("请设置视频名称");
-    return;
-  }
-  if (!state.publishDraftCover) {
-    window.alert("请上传视频封面");
-    return;
-  }
-  if (!state.publishDraftVideo) {
-    window.alert("请上传视频内容");
-    return;
-  }
+  const publishError = document.getElementById("publish-video-error");
+  const reportError = (message, target) => { if (publishError) {publishError.textContent = message; publishError.hidden = false;} target?.focus(); };
+  if (!title) {reportError("请设置视频名称", publishVideoNameInput); return;}
+  if (!state.publishDraftCover) {reportError("请上传视频封面", publishCoverTrigger); return;}
+  if (!state.publishDraftVideo) {reportError("请上传视频内容", publishVideoFileTrigger); return;}
+  if (publishError) {publishError.textContent = ""; publishError.hidden = true;}
   if (state.publishVideoMode === "edit") {
     const video = state.videos.find((item) => item.id === state.publishVideoEditTargetId);
     if (!video) return;
@@ -10655,6 +10737,7 @@ styleGrid.addEventListener("click", (event) => {
 });
 
 document.addEventListener("click", (event) => {
+  if (event.target.closest(".account-settings-view,.wallet-view,.team-management-view,.team-dashboard-view,dialog.au-dialog,dialog.as-dialog,dialog.wl-detail,.tm-actions-popover,.as-model-picker,.wl-filter-menu")) return;
   if (state.currentView === "workflow-home" || workflowHomeView?.contains(event.target)) return;
   if (state.currentView === "canvas-detail") {
     if (Date.now() < state.canvasAddPanelGuardUntil) return;

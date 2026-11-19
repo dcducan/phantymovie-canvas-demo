@@ -1,0 +1,36 @@
+/* Creator-area dialogs reuse account component tokens without affecting workspace dialogs. */
+.creator-center-view .creator-tabs.au-content-tabs{border:0;margin:0 0 8px}
+.creator-center-view .creator-video-actions{margin-top:-48px;min-height:40px;align-items:center}
+body.creator-center-active :is(#publish-video-modal,#video-preview-modal,#publish-success-modal,#delete-modal) .modal-shell{width:460px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 40px);overflow-y:auto;padding:24px;background:var(--au-dialog);border:0;border-radius:var(--au-dialog-radius);font-family:var(--au-font);color:var(--au-text);box-shadow:0 28px 100px #0008}
+body.creator-center-active #video-preview-modal .modal-shell{width:860px}
+body.creator-center-active :is(#publish-video-modal,#video-preview-modal,#publish-success-modal,#delete-modal) .modal-header{min-height:0;padding:0;margin:0 0 20px;border:0;gap:16px}
+body.creator-center-active :is(#publish-video-modal,#video-preview-modal,#publish-success-modal,#delete-modal) .modal-header h2{font-size:18px;line-height:1.5;font-weight:500}
+body.creator-center-active :is(#publish-video-modal,#video-preview-modal,#publish-success-modal,#delete-modal) .icon-close{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;opacity:.75}
+body.creator-center-active :is(#publish-video-modal,#video-preview-modal,#publish-success-modal,#delete-modal) .icon-close:hover{background:transparent;opacity:1}
+body.creator-center-active :is(#publish-video-modal,#video-preview-modal,#publish-success-modal,#delete-modal) .modal-body{padding:0}
+body.creator-center-active :is(#publish-video-modal,#publish-success-modal,#delete-modal) .modal-footer{padding:0;margin-top:24px;gap:12px;border:0}
+body.creator-center-active :is(#publish-video-modal,#publish-success-modal,#delete-modal) .modal-footer button{min-width:0;min-height:40px;height:40px;padding:8px 17px;border:1px solid transparent;border-radius:10px;background:var(--au-accent);color:var(--au-ink);font-size:14px;font-weight:500;line-height:22px;box-shadow:none}
+body.creator-center-active :is(#publish-video-modal,#delete-modal) .modal-footer .ghost-footer-pill{background:var(--au-raised);color:var(--au-text)}
+body.creator-center-active :is(#publish-video-modal,#publish-success-modal,#delete-modal) .modal-footer button:hover{filter:brightness(1.12)}
+body.creator-center-active #publish-video-modal .publish-video-modal-body{gap:16px}
+body.creator-center-active #publish-video-modal .form-section{gap:8px}
+body.creator-center-active #publish-video-modal .section-label{font-size:13px;font-weight:400;color:var(--au-secondary)}
+body.creator-center-active #publish-video-modal .dark-input{height:40px;min-height:40px;padding:8px 12px;border:1px solid transparent;border-radius:10px;background:var(--au-field);font-size:14px;color:var(--au-text)}
+body.creator-center-active #publish-video-modal .dark-input:focus{outline:none;border-color:var(--au-focus);box-shadow:none}
+body.creator-center-active #publish-video-modal .publish-upload-card{min-height:0;padding:12px;gap:8px;border:1px dashed #555;border-radius:10px;background:var(--au-field)}
+body.creator-center-active #publish-video-modal .publish-upload-card:hover{background:#303030;border-color:#777}
+body.creator-center-active #publish-video-modal .publish-upload-preview{aspect-ratio:16/9;background:#202020}
+body.creator-center-active #publish-video-modal .publish-upload-card em{color:var(--au-muted)}
+body.creator-center-active .creator-form-error{margin:12px 0 0}
+body.creator-center-active .creator-form-error[hidden]{display:none}
+body.creator-center-active :is(#publish-success-modal,#delete-modal) .modal-body p{font-size:14px;line-height:1.8;color:var(--au-secondary);margin:0}
+@media(max-width:550px){body.creator-center-active :is(#publish-video-modal,#video-preview-modal,#publish-success-modal,#delete-modal) .modal-shell{padding:22px}.creator-center-view .creator-video-actions{margin-top:-48px}}
+
+/* Pending creator tab proposal; shared library stays unchanged until confirmed. */
+.creator-center-view .creator-tabs.au-content-tabs .creator-tab{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:40px;height:40px;padding:0 0 5px;border:0;border-radius:0;background:transparent;color:var(--au-text);font-size:16px;font-weight:500;line-height:24px}
+.creator-center-view .creator-tabs.au-content-tabs .creator-tab:is(.active,[aria-selected="true"]){background:transparent;color:var(--au-text);border:0}
+.creator-center-view .creator-tabs.au-content-tabs .creator-tab:is(.active,[aria-selected="true"])::after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;border-radius:2px;background:var(--au-text)}
+.creator-center-view .creator-tabs.au-content-tabs .creator-tab:hover{background:transparent;color:#fff}
+.creator-center-view .creator-tabs.au-content-tabs .creator-tab svg{display:none}
+/* The legacy delete body had a fixed 112px minimum, leaving a large empty area. */
+body.creator-center-active #delete-modal .delete-modal-body{min-height:0}

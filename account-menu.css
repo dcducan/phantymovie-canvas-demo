@@ -1,0 +1,69 @@
+/* Avatar menu surfaces: membership and enterprise discounts are separate benefits. */
+.avatar-panel .avatar-notice{position:relative;padding:14px;border-radius:10px;background:var(--au-benefit-surface);border:1px solid #85d4cf14}
+.avatar-panel .avatar-notice-actions{justify-content:flex-end}
+.avatar-panel .avatar-notice-actions button{font-size:12px;line-height:18px}
+.avatar-panel .avatar-notice .accent-link:hover{color:var(--au-link-hover);text-decoration:underline;text-underline-offset:3px}
+.avatar-panel .avatar-notice .muted-link:hover{color:var(--au-benefit-text)}
+.avatar-panel .avatar-notice[hidden]{display:none}
+.avatar-panel .avatar-notice p{color:var(--au-benefit-muted);font-weight:400;font-size:12px;line-height:1.7}
+.avatar-panel .avatar-notice .accent-link{color:var(--au-link);font-weight:400}
+.avatar-panel .avatar-notice .muted-link{color:var(--au-benefit-muted);font-weight:400}
+.avatar-panel .avatar-profile{padding:4px 6px}
+.avatar-panel .avatar-profile>div{min-width:0;flex:1}
+.avatar-panel .avatar-profile .avatar-name-row{display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap}
+.avatar-panel .avatar-profile .avatar-name-row>strong{overflow-wrap:anywhere}
+.avatar-panel .avatar-stat-card{padding:12px 16px;border-radius:8px;background:#292929;border:0}
+.avatar-panel .avatar-stat-card>div{width:100%;flex-direction:row;align-items:baseline;justify-content:space-between;gap:8px}
+.avatar-panel .avatar-stat-card strong{color:#ddd;font-weight:500;font-size:14px}
+.avatar-panel .avatar-stat-card span{color:#888;font-size:12px}
+.avatar-panel .avatar-enterprise-badge{display:inline-flex;align-items:center;flex-direction:row;align-self:center;gap:4px;margin:0;padding:0;border-radius:0;background:transparent;color:var(--au-link);font-size:10px;line-height:16px;border:0}
+.avatar-panel .avatar-enterprise-badge[hidden]{display:none}
+.avatar-panel .avatar-profile .avatar-enterprise-badge>span{color:inherit;font-size:inherit}
+.avatar-enterprise-badge svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.3}
+.avatar-panel .avatar-balance-card{padding:16px;border-radius:12px;background:var(--au-benefit-surface);border:1px solid #85d4cf14}
+.avatar-panel .avatar-balance-card div+div{padding-left:20px;border-left:1px solid #ffffff0a}
+.avatar-panel .avatar-balance-card span{color:var(--au-benefit-muted);font-size:11px}
+.avatar-panel .avatar-balance-card strong{color:var(--au-benefit-text);font-size:19px;font-weight:500;letter-spacing:.2px;font-variant-numeric:tabular-nums}
+.avatar-panel .au-button.avatar-recharge-button{position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:40px;background:radial-gradient(ellipse at 83% 5%,#fff9d6 0%,#fff9d600 46%),linear-gradient(110deg,#a9d7cd 0%,#cde8df 43%,#f1e5bc 100%);color:#183a33;font-size:13px;box-shadow:inset 0 1px #ffffffa0}
+.avatar-panel .avatar-recharge-button::before,.avatar-panel .avatar-recharge-button::after{content:"";position:absolute;z-index:-1;pointer-events:none;border:1px solid #ffffff70;border-radius:50%;transform:rotate(-18deg)}
+.avatar-panel .avatar-recharge-button::before{width:130px;height:58px;right:-18px;top:-27px;border-color:#ffffffc0;box-shadow:0 7px 0 1px #ffffff50,0 14px 0 1px #ffffff32,0 21px 0 1px #ffffff20}
+.avatar-panel .avatar-recharge-button::after{width:110px;height:48px;left:-34px;bottom:-27px;border-color:#699d90a0;box-shadow:0 -7px 0 1px #7ba99c38,0 -14px 0 1px #7ba99c20}
+.avatar-recharge-button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.avatar-panel .au-button.avatar-recharge-button:hover{background:radial-gradient(ellipse at 83% 5%,#fffdec 0%,#fffdec00 46%),linear-gradient(110deg,#bae6dc 0%,#dff3eb 43%,#f9edc9 100%)}
+.avatar-panel .avatar-links{padding-top:6px}
+.avatar-panel .avatar-links button{min-height:40px;padding-top:8px;padding-bottom:8px}
+.invoice-help-dialog.au-dialog{width:460px;padding:24px}
+.invoice-help-dialog header{margin-bottom:0}
+.invoice-help-content.ac-api-unavailable{min-height:0;padding:20px 0 0;gap:24px;align-items:stretch;text-align:left}
+.invoice-help-dialog header h2{display:flex;align-items:center;gap:9px}
+.invoice-title-icon{width:22px;height:22px;flex:none;fill:none;stroke:#999;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.invoice-help-content.ac-api-unavailable>p{max-width:none;margin:0;color:#bbb;font-size:14px;line-height:1.9}
+.invoice-help-content #invoice-contact-support{align-self:flex-end}
+@media(max-width:550px){.invoice-help-dialog.au-dialog{padding:22px}.invoice-help-content.ac-api-unavailable{min-height:0;padding:20px 0 2px}.invoice-help-content.ac-api-unavailable>p{font-size:14px}}
+
+/* Self-contained menu base, also consumed by the component gallery. */
+.avatar-panel{flex-direction:column;gap:12px}
+.avatar-panel .avatar-notice p{margin:0 0 10px}
+.avatar-panel .avatar-notice-actions{display:flex;gap:12px}
+.avatar-panel .avatar-profile{display:flex;align-items:center;gap:12px}
+.avatar-panel .avatar-profile img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.avatar-panel .avatar-profile>div{display:flex;flex-direction:column;gap:4px}
+.avatar-panel .avatar-profile strong{font-size:14px}
+.avatar-panel .avatar-profile>div>span{color:#888;font-size:12px}
+.avatar-panel .avatar-stat-card,.avatar-panel .avatar-balance-card{display:flex;justify-content:space-between;align-items:center;width:100%}
+.avatar-panel .avatar-stat-card>div,.avatar-panel .avatar-balance-card>div{display:flex}
+.avatar-panel .avatar-balance-card>div{flex-direction:column;align-items:flex-start;gap:8px}
+.avatar-panel .avatar-links,.avatar-panel .avatar-logout{border-top:1px solid var(--au-line)}
+.avatar-panel .avatar-links{display:flex;flex-direction:column;gap:0}
+.avatar-panel button{font-family:var(--au-font);cursor:pointer}
+.avatar-panel .avatar-recharge-button{gap:8px}
+.avatar-view-switch{display:flex;align-items:center;gap:6px;padding:0 4px 4px;font-size:12px;color:var(--au-secondary)}
+.avatar-view-switch span{margin-right:auto}
+.avatar-view-switch button{border:0;border-radius:6px;padding:5px 8px;background:transparent;color:var(--au-secondary);cursor:pointer}
+.avatar-view-switch button[aria-pressed="true"]{background:#353535;color:var(--au-text)}
+.avatar-panel [hidden]{display:none!important}
+.avatar-panel .avatar-profile>div>span{overflow-wrap:anywhere}
+.credit-request-dialog #credit-request-form{display:grid;gap:16px}
+.credit-request-dialog #credit-request-form .ac-field-label{gap:8px;margin:0}
+.credit-request-dialog #credit-request-form .au-hint,.credit-request-dialog #credit-request-form .ac-error{margin:0}
+.credit-request-dialog #credit-request-form .ac-error:empty{display:none}
