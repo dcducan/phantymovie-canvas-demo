@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PhanthyMovie · 新首页预览</title>
+  <link rel="stylesheet" href="./new-home.css?v=mode-button-radius-1" />
+  <link rel="stylesheet" href="./notification-center.css?v=system-accent-1" />
+  <link rel="stylesheet" href="./account-ui.css?v=28" />
+  <link rel="stylesheet" href="./account-components.css?v=21" />
+  <link rel="stylesheet" href="./account-menu.css?v=17" />
+  <link rel="stylesheet" href="./new-home-account.css" />
+  <link rel="stylesheet" href="./new-home-auth.css?v=nav-login-3" />
+  <link rel="stylesheet" href="./my-projects.css?v=batch-selection-3" />
+  <script src="./account-components.js?v=7" defer></script>
+  <script src="./demo-auth.js?v=demo-auth-2" defer></script>
+  <script src="./new-home.js?v=help-icons-7" defer></script>
+  <script src="./notification-center.js?v=1" defer></script>
+  <script src="./new-home-account.js?v=demo-auth-2" defer></script>
+  <link rel="stylesheet" href="./team-library.css?v=page-audit-9" />
+  <link rel="stylesheet" href="./team-library-records.css?v=deposit-font-8" />
+  <script src="./team-character-voices.js?v=preview-compact-2" defer></script>
+  <script src="./team-library.js?v=audio-prompt-7" defer></script>
+  <link rel="stylesheet" href="./home-header.css?v=credit-separator-1" />
+  <link rel="stylesheet" href="./popup-surfaces.css?v=1" />
+  <link rel="stylesheet" href="./home-components.css?v=sort-tabs-unified-1" />
+  <link rel="stylesheet" href="./team-character-voices.css?v=voice-player-row-6" />
+</head>
+<body class="new-home-preview">
+  <div class="home-decoration" aria-hidden="true">
+    <div class="dot-pattern"></div>
+    <div class="dot-shimmer"></div>
+    <div class="sculpture-position"><video autoplay muted loop playsinline preload="auto" tabindex="-1" disablepictureinpicture disableremoteplayback aria-hidden="true"><source src="./assets/new-home/home-animation.mp4" type="video/mp4" /></video></div>
+  </div>
+  <aside class="sidebar" aria-label="主导航">
+    <a class="brand" href="./new-home.html" aria-label="PhanthyMovie 首页"><img src="./assets/new-home/brand-mark.svg" alt="" /><img src="./assets/new-home/brand-wordmark.svg" alt="PhanthyMovie" /></a>
+    <nav>
+      <div class="nav-group">
+        <a class="nav-item active" href="./new-home.html" aria-current="page" aria-label="首页"><img src="./assets/new-home/home.svg" alt="" /><span>首页</span></a>
+        <button class="nav-item" type="button" data-home-view="projects" aria-controls="my-projects-view" aria-label="我的项目"><img src="./assets/new-home/projects.svg" alt="" /><span>我的项目</span></button>
+      </div>
+      <img class="nav-divider" src="./assets/new-home/nav-divider.svg" alt="" />
+      <div class="nav-group">
+        <button class="nav-item" type="button" data-home-view="auto" aria-controls="auto-movie-view" aria-label="一键成片"><img src="./assets/new-home/auto.svg" alt="" /><span>一键成片</span></button>
+        <button class="nav-item" type="button" data-home-view="agent" aria-controls="movie-agent-view" aria-label="Movie Agent"><img src="./assets/new-home/agent.svg" alt="" /><span>Movie Agent</span></button>
+        <button class="nav-item" type="button" id="toolbox-trigger" aria-label="工具箱" aria-controls="toolbox-panel" aria-expanded="false"><img src="./assets/new-home/toolbox.svg" alt="" /><span>工具箱</span></button>
+      </div>
+      <img class="nav-divider" src="./assets/new-home/nav-divider.svg" alt="" />
+      <div class="nav-group">
+        <button class="nav-item" type="button" data-home-view="team" aria-controls="team-library-view" aria-label="团队资产库"><img src="./assets/new-home/team-assets.svg" alt="" /><span>团队资产库</span></button>
+        <button class="nav-item" type="button" data-home-view="materials" aria-controls="materials-view" aria-label="素材广场"><img src="./assets/new-home/materials.svg" alt="" /><span>素材广场</span></button>
+      </div>
+    </nav>
+    <button class="nav-item support" data-entry="联系我们" aria-label="联系我们"><img src="./assets/new-home/support.svg" alt="" /><span>联系我们</span></button>
+  </aside>
+  <section id="toolbox-panel" class="toolbox-panel" aria-label="工具箱" hidden>
+    <div class="toolbox-panel-body">
+      <section class="toolbox-group" aria-labelledby="toolbox-group-image">
+        <h3 id="toolbox-group-image">图片处理 <span>8</span></h3>
+        <div class="toolbox-grid">
+          <button type="button" class="toolbox-card" data-tool-name="反推"><span class="toolbox-card-media"><video muted loop playsinline preload="none" poster="./assets/new-home/toolbox-videos/v1/reverse-prompt.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/01-反推.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>反推</strong><small>从画面提取提示词</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="抠图"><span class="toolbox-card-media"><video muted loop playsinline preload="none" poster="./assets/new-home/toolbox-videos/v1/cutout.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/02-抠图.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>抠图</strong><small>分离主体与背景</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="擦除"><span class="toolbox-card-media"><video muted loop playsinline preload="none" poster="./assets/new-home/toolbox-videos/v1/erase.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/03-擦除.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>擦除</strong><small>移除画面中的多余元素</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="重绘"><span class="toolbox-card-media"><video muted loop playsinline preload="none" poster="./assets/new-home/toolbox-videos/v1/repaint.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/04-重绘.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>重绘</strong><small>局部修改与重新创作</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="打光"><span class="toolbox-card-media"><video muted loop playsinline preload="none" poster="./assets/new-home/toolbox-videos/v1/relight.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/05-打光.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>打光</strong><small>调整画面光线与氛围</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="通用洗图"><span class="toolbox-card-media"><video muted loop playsinline preload="none" poster="./assets/new-home/toolbox-videos/v1/image-refine.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/06-通用洗图.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>通用洗图</strong><small>优化画面细节与质感</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="白模动漫洗图"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/07-白模动漫洗图.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>白模动漫洗图</strong><small>将白模转为动漫风画面</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="法线人物洗图"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/08-法线人物洗图.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>法线人物洗图</strong><small>优化人物光影与质感</small></span></button>
+        </div>
+      </section>
+      <section class="toolbox-group" aria-labelledby="toolbox-group-view">
+        <h3 id="toolbox-group-view">视角与分镜 <span>6</span></h3>
+        <div class="toolbox-grid">
+          <button type="button" class="toolbox-card" data-tool-name="720全景"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/09-720全景.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>720全景</strong><small>生成可环视的全景画面</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="多机位九宫格"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/10-多机位九宫格.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>多机位九宫格</strong><small>同场景生成多角度机位</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="剧情推演九宫格"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/11-剧情推演九宫格.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>剧情推演九宫格</strong><small>分格呈现剧情发展</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="25宫格连贯分镜"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/12-25宫格连贯分镜.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>25宫格连贯分镜</strong><small>连续画面规划镜头</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="故事板"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/13-故事板.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>故事板</strong><small>快速整理画面叙事</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="调度故事板"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/14-调度故事板.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>调度故事板</strong><small>规划角色动作与镜头调度</small></span></button>
+        </div>
+      </section>
+      <section class="toolbox-group" aria-labelledby="toolbox-group-design">
+        <h3 id="toolbox-group-design">角色与设定 <span>5</span></h3>
+        <div class="toolbox-grid">
+          <button type="button" class="toolbox-card" data-tool-name="角色三视图"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/15-角色三视图.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>角色三视图</strong><small>展示角色多角度形象</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="人脸三视图"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/16-人脸三视图.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>人脸三视图</strong><small>保持面部多角度一致</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="角色设定图"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/17-角色设定图.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>角色设定图</strong><small>整理角色造型与设定</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="场景设定图"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/18-场景设定图.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>场景设定图</strong><small>设计环境和场景元素</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="产品设定图"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/19-产品设定图.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>产品设定图</strong><small>展示产品造型和设计细节</small></span></button>
+        </div>
+      </section>
+      <section class="toolbox-group" aria-labelledby="toolbox-group-polish">
+        <h3 id="toolbox-group-polish">画面优化 <span>2</span></h3>
+        <div class="toolbox-grid">
+          <button type="button" class="toolbox-card" data-tool-name="人像质感调节"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/20-人像质感调节.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>人像质感调节</strong><small>调整人像质感和细节</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="电影级光影校正"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/21-电影级光影校正.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>电影级光影校正</strong><small>统一画面的电影光影氛围</small></span></button>
+        </div>
+      </section>
+      <section class="toolbox-group" aria-labelledby="toolbox-group-timeline">
+        <h3 id="toolbox-group-timeline">画面推演 <span>4</span></h3>
+        <div class="toolbox-grid">
+          <button type="button" class="toolbox-card" data-tool-name="画面推演-10秒前"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/22-画面推演-10秒前.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>画面推演 · 10秒前</strong><small>推演当前画面之前的剧情</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="画面推演-5秒前"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/23-画面推演-5秒前.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>画面推演 · 5秒前</strong><small>补充画面前置镜头</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="画面推演-3秒后"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/24-画面推演-3秒后.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>画面推演 · 3秒后</strong><small>衔接画面之后的镜头</small></span></button>
+          <button type="button" class="toolbox-card" data-tool-name="画面推演-15秒后"><span class="toolbox-card-media"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback><source src="./assets/new-home/toolbox-videos/25-画面推演-15秒后.mp4" type="video/mp4" /></video></span><span class="toolbox-card-copy"><strong>画面推演 · 15秒后</strong><small>探索更远的后续剧情</small></span></button>
+        </div>
+      </section>
+    </div>
+  </section>
+  <header class="top-actions home-header-actions" aria-label="账户快捷操作">
+    <button class="guest-login-button" id="guest-login-trigger" type="button" hidden>登录 / 注册</button>
+    <button class="credits home-header-credits" type="button" aria-label="星钻余额 2000，充值中心"><img class="credit-sparkle" src="./assets/new-home/credit-sparkle.svg" alt="" /><span>2000</span><span class="credit-divider" aria-hidden="true"></span><img src="./assets/new-home/cart.svg" alt="" /></button>
+    <div class="home-header-tools" role="group" aria-label="帮助与通知">
+      <button class="home-header-book" type="button" aria-label="帮助" title="帮助"><img src="./assets/new-home/circle-question-mark.svg" alt="" /></button>
+      <button class="notification home-header-notification" type="button" aria-label="提醒"><img src="./assets/new-home/bell.svg" alt="" /></button>
+    </div>
+    <button class="avatar home-header-avatar" type="button" id="avatar-trigger" aria-label="用户头像" aria-expanded="false" aria-controls="avatar-panel"><img src="./assets/images/avatar-sunny.jpg" alt="" /></button>
+  </header>
+  <div class="new-home-account-layer" id="new-home-account-layer" hidden></div>
+  <main class="main-content">
+    <section class="creation" aria-labelledby="creation-title">
+      <h1 id="creation-title">开启你的 <span>创作旅程</span></h1>
+      <div class="mode-tabs" role="tablist" aria-label="项目形式">
+        <button id="workflow-tab" role="tab" aria-selected="true" aria-controls="project-panel" data-mode="workflow"><img src="./assets/new-home/workflow.svg" alt="" />工作流</button>
+        <button id="canvas-tab" role="tab" aria-selected="false" aria-controls="project-panel" data-mode="canvas" tabindex="-1"><img src="./assets/new-home/canvas.svg" alt="" />画布</button>
+      </div>
+      <div class="composer-group">
+        <section class="composer" id="project-panel" role="tabpanel" aria-labelledby="workflow-tab">
+          <div class="workflow-composer-content">
+          <div class="workflow-input">
+            <textarea id="story-input" aria-label="剧本或小说" placeholder="上传或粘贴剧本，开始您的创作旅程"></textarea>
+            <span class="story-prompt" aria-hidden="true">上传或粘贴剧本，开始您的创作旅程</span>
+            <div id="uploaded-file" class="uploaded-file" hidden><span class="uploaded-file-icon" aria-hidden="true"></span><span class="uploaded-file-name"></span><button type="button" aria-label="移除文件">×</button></div>
+          </div>
+          <div class="composer-controls">
+            <div class="project-options parameter-tags">
+              <input id="project-ratio" type="hidden" value="16:9 横屏" />
+              <input id="project-style" type="hidden" value="不预设" />
+              <div class="select-wrap"><button class="project-picker" type="button" data-picker="ratio" aria-label="画面比例：16:9 横屏" title="画面比例：16:9 横屏" aria-haspopup="dialog" aria-expanded="false" aria-controls="project-picker-panel"><span class="parameter-glyph parameter-ratio-glyph" aria-hidden="true"><i></i></span><span data-setting-summary="ratio">16:9</span><img src="./assets/new-home/chevron.svg" alt="" /></button></div>
+              <div class="select-wrap"><button class="project-picker" type="button" data-picker="style" aria-label="风格：不预设" title="风格：不预设" aria-haspopup="dialog" aria-expanded="false" aria-controls="project-picker-panel"><span class="parameter-glyph" aria-hidden="true"><img class="parameter-style-thumb" src="./assets/style-previews/v3/unspecified.png" alt="" /></span><span data-setting-summary="style">不预设</span><img src="./assets/new-home/chevron.svg" alt="" /></button></div>
+            </div>
+            <div class="composer-buttons">
+              <button class="upload-button" id="upload-trigger" aria-label="上传剧本或小说"><img src="./assets/new-home/plus.svg" alt="" /></button>
+              <button class="create-button" id="create-project" data-create-project>创建项目</button>
+            </div>
+          </div>
+          </div>
+          <div class="canvas-composer-content" inert>
+            <button class="canvas-create-entry" id="create-canvas-project" type="button" data-create-project>
+              <span class="canvas-create-tile" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 8v32M8 24h32" /></svg></span>
+              <span class="canvas-create-label">新建画布创作</span>
+            </button>
+          </div>
+          <input id="story-file" type="file" accept=".txt,.doc,.docx,.pdf" hidden />
+        </section>
+        <div class="workflow-steps-wrap">
+        <ol class="workflow-steps" aria-label="工作流创作步骤">
+          <li>1.剧本分析</li><li>2.项目资产库</li><li>3.关键帧生成</li><li>4.视频制作</li>
+        </ol>
+        </div>
+      </div>
+    </section>
+    <section class="discover" aria-label="创作推荐">
+      <article class="promotion">
+        <div class="promo-images" aria-hidden="true"><img src="./assets/new-home/promo-base.png" alt="" /><img src="./assets/new-home/promo-middle.png" alt="" /><img class="temple" src="./assets/new-home/promo-temple.png" alt="" /></div>
+        <div class="promo-shade"></div>
+        <div class="promotion-copy"><h2>视频生成限时福利</h2><p>Phai - M1 限时免费</p><button data-entry="视频生成限时福利">立即参加</button></div>
+      </article>
+      <div class="capability-grid" id="capability-grid"></div>
+    </section>
+    <section class="recent recently-opened" id="recently-opened" aria-labelledby="recently-opened-title" hidden>
+      <div class="section-heading"><h2 id="recently-opened-title">最近打开</h2><a class="recently-opened-more" href="./new-home.html#/projects">更多 <span aria-hidden="true">›</span></a></div>
+      <div class="my-projects-grid" id="recently-opened-grid"></div>
+    </section>
+    <section class="recent" aria-labelledby="recent-title">
+      <div class="section-heading"><h2 id="recent-title">优秀作品</h2><div class="sort-tabs" role="group" aria-label="作品排序"><button data-sort="latest" aria-pressed="false">最新</button><button data-sort="hot" aria-pressed="true">热门</button></div></div>
+      <div class="recent-grid" id="recent-grid"></div>
+    </section>
+  </main>
+  <main class="my-projects-content" id="my-projects-view" hidden>
+    <div class="my-projects-toolbar">
+      <h1>我的项目</h1>
+      <div class="my-projects-actions">
+        <label class="my-projects-search home-ui-search"><img class="home-ui-search-icon" src="./assets/CodeBuddyAssets/1_4708/49.svg" alt="" /><input id="my-projects-search" type="search" placeholder="搜索" aria-label="搜索我的项目" /></label>
+        <div class="my-projects-sort home-ui-sort-select au-scope"><select id="my-projects-sort" class="au-field" aria-label="项目排序"><option value="created">最近创建</option><option value="opened">最近打开</option></select></div>
+        <button class="my-projects-batch" id="my-projects-batch" type="button" aria-pressed="false"><img src="./assets/CodeBuddyAssets/1_4708/52.svg" alt="" /><span>批量管理</span></button>
+        <button class="my-projects-create" type="button" data-my-project-create>创建项目</button>
+      </div>
+    </div>
+    <div class="my-projects-grid" id="my-projects-grid"></div>
+    <div class="au-scope my-projects-empty-scope" id="my-projects-empty" hidden>
+      <section class="my-projects-empty au-card tm-unavailable" aria-labelledby="my-projects-empty-title">
+        <div class="tm-unavailable-icon" data-my-projects-empty-icon aria-hidden="true"></div>
+        <h2 id="my-projects-empty-title">暂无项目</h2>
+        <p>创建一个项目，开始你的创作。</p>
+        <div class="tm-unavailable-actions"><button class="my-projects-create" type="button" data-my-project-create>创建项目</button></div>
+      </section>
+    </div>
+    <p class="my-projects-no-results" id="my-projects-no-results" hidden>没有找到符合条件的项目</p>
+    <div class="my-projects-batch-tools" id="my-projects-batch-tools" hidden><span id="my-projects-selected-count">已选择 0 项</span><button type="button" id="my-projects-select-all">全选</button><button type="button" id="my-projects-delete">删除所选</button></div>
+  </main>
+  <main class="auto-movie-content" id="auto-movie-view" hidden>
+    <section class="auto-movie-hero" aria-labelledby="auto-movie-title">
+      <h1 id="auto-movie-title">一键成片</h1>
+      <p>AI自动拆解，一键批量生成剧集视频</p>
+      <div id="auto-movie-composer"></div>
+    </section>
+    <section class="auto-projects" aria-labelledby="auto-projects-title">
+      <div class="auto-projects-heading">
+        <h2 id="auto-projects-title">一键成片项目</h2>
+        <div class="auto-project-filters">
+          <label class="auto-search home-ui-search"><img class="home-ui-search-icon" src="./assets/icons/search.svg" alt="" /><input id="auto-project-search" type="search" aria-label="搜索一键成片项目" placeholder="搜索" /></label>
+          <div class="auto-filter home-ui-sort-select au-scope"><select id="auto-project-sort" class="au-field" aria-label="时间排序"><option value="desc">时间倒序</option><option value="asc">时间正序</option></select></div>
+          <div class="auto-filter home-ui-sort-select au-scope"><select id="auto-project-status" class="au-field" aria-label="项目状态"><option value="all">全部阶段</option><option value="上传剧本">上传剧本</option><option value="拆解剧本">拆解剧本</option><option value="生成角色与场景">生成角色与场景</option><option value="生成镜头">生成镜头</option><option value="生成成片">生成成片</option></select></div>
+        </div>
+      </div>
+      <div class="auto-project-grid" id="auto-project-grid"></div>
+      <input id="auto-project-cover-upload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+      <p class="auto-projects-empty" id="auto-projects-empty" hidden>没有找到符合条件的项目</p>
+    </section>
+  </main>
+  <main class="team-library-content" id="team-library-view" hidden>
+    <div class="team-library-heading"><h1>团队资产库</h1><button class="team-library-toggle" id="team-library-toggle" type="button" aria-pressed="false">预览已开通</button></div>
+    <div class="au-scope">
+    <section class="team-library-unavailable au-card tm-unavailable" aria-labelledby="team-library-unavailable-title">
+      <div class="tm-unavailable-icon" data-team-unavailable-icon aria-hidden="true"></div>
+      <h2 id="team-library-unavailable-title">尚未开通团队功能</h2>
+      <p>充值团队版会员或开通企业级折扣，即可使用团队协作功能；如需开通企业级功能，请联系客服。</p>
+      <div class="tm-unavailable-actions">
+        <button type="button" class="au-button" data-team-unavailable-action="recharge">充值中心</button>
+        <button type="button" class="au-button is-secondary" data-team-unavailable-action="contact">联系客服</button>
+      </div>
+    </section>
+    </div>
+    <div class="team-library-gallery" id="team-library-gallery" hidden>
+      <div class="team-library-toolbar">
+        <div class="team-library-tabs" role="group" aria-label="团队资产分类">
+          <button type="button" class="home-ui-tab is-category" data-team-category="角色" aria-pressed="false">角色 <span>0</span></button>
+          <button type="button" class="home-ui-tab is-category" data-team-category="服装" aria-pressed="false">服装 <span>0</span></button>
+          <button type="button" class="home-ui-tab is-category" data-team-category="场景" aria-pressed="true">场景 <span>0</span></button>
+          <button type="button" class="home-ui-tab is-category" data-team-category="道具" aria-pressed="false">道具 <span>0</span></button>
+          <button type="button" class="home-ui-tab is-category" data-team-category="音频" aria-pressed="false">音频 <span>0</span></button>
+        </div>
+        <div class="team-library-filters"><label class="auto-search home-ui-search"><img class="home-ui-search-icon" src="./assets/icons/search.svg" alt="" /><input id="team-library-search" type="search" aria-label="搜索团队资产" placeholder="搜索" /></label><div class="auto-filter home-ui-sort-select au-scope"><select id="team-library-sort" class="au-field" aria-label="排序方式"><option value="desc">时间倒序</option><option value="asc">时间正序</option><option value="name-desc">名称倒序</option><option value="name-asc">名称正序</option></select></div><button type="button" class="home-ui-button is-secondary team-deposit-trigger" id="team-deposit-open">存入记录 <span id="team-deposit-count" hidden></span></button></div>
+      </div>
+      <div class="team-library-grid" id="team-library-grid"></div>
+      <p class="team-library-empty" id="team-library-empty" hidden>没有找到符合条件的资产</p>
+    </div>
+  </main>
+  <main class="team-library-content materials-content" id="materials-view" hidden>
+    <h1>素材广场</h1>
+    <div class="team-library-toolbar">
+      <div class="team-library-tabs" role="group" aria-label="公开素材分类">
+        <button type="button" class="home-ui-tab is-category" data-team-category="全部" aria-pressed="true">全部 <span>0</span></button>
+        <button type="button" class="home-ui-tab is-category" data-team-category="角色" aria-pressed="false">角色 <span>0</span></button>
+        <button type="button" class="home-ui-tab is-category" data-team-category="服装" aria-pressed="false">服装 <span>0</span></button>
+        <button type="button" class="home-ui-tab is-category" data-team-category="场景" aria-pressed="false">场景 <span>0</span></button>
+        <button type="button" class="home-ui-tab is-category" data-team-category="道具" aria-pressed="false">道具 <span>0</span></button>
+      </div>
+      <div class="team-library-filters"><label class="auto-search home-ui-search"><img class="home-ui-search-icon" src="./assets/icons/search.svg" alt="" /><input id="materials-search" type="search" aria-label="搜索公开素材" placeholder="搜索" /></label></div>
+    </div>
+    <div class="team-library-grid" id="materials-grid"></div>
+    <p class="team-library-empty" id="materials-empty" hidden>没有找到符合条件的素材</p>
+  </main>
+  <section id="movie-agent-view" aria-label="Movie Agent 模型对话广场" hidden>
+    <iframe id="movie-agent-frame" title="模型对话广场"></iframe>
+  </section>
+  <section class="project-picker-panel" id="project-picker-panel" role="dialog" aria-labelledby="project-picker-title" hidden></section>
+  <div class="toast" id="home-toast" role="status" hidden></div>
+  <dialog id="workflow-name-dialog" class="project-create-dialog home-ui-dialog" aria-labelledby="workflow-name-title">
+    <form id="workflow-name-form" class="project-create-form" method="dialog" novalidate>
+      <header class="project-create-heading">
+        <div class="project-create-title-row"><h2 id="workflow-name-title" class="project-dialog-title">创建项目</h2></div>
+        <button type="button" class="workflow-name-close project-create-close" aria-label="关闭">×</button>
+      </header>
+      <div class="project-create-body">
+        <div class="project-create-name-field">
+          <label for="workflow-project-name"><img class="project-name-label-icon" src="./assets/icons/edit.svg" alt="" aria-hidden="true" />项目名称</label>
+          <input id="workflow-project-name" class="project-name-input home-ui-field" name="project-name" type="text" placeholder="请输入项目名称" maxlength="60" autocomplete="off" aria-describedby="workflow-name-error" required />
+          <span id="workflow-name-error" class="workflow-name-error" role="alert" hidden>请输入项目名称</span>
+        </div>
+        <div id="project-create-settings" hidden></div>
+      </div>
+      <footer class="project-create-actions"><button type="button" class="workflow-name-cancel home-ui-button is-secondary">取消</button><button type="submit" class="workflow-name-confirm home-ui-button is-primary">创建项目</button></footer>
+    </form>
+  </dialog>
+  <dialog id="project-action-dialog" class="project-create-dialog home-ui-dialog" aria-labelledby="project-action-title">
+    <form id="project-action-form" class="project-create-form" method="dialog" novalidate>
+      <header class="project-create-heading">
+        <div class="project-create-title-row"><span class="project-create-icon" aria-hidden="true"><img id="project-action-icon" src="./assets/icons/edit.svg" alt="" /></span><h2 id="project-action-title" class="project-dialog-title">重命名项目</h2></div>
+        <button type="button" class="project-create-close" data-close-project-action aria-label="关闭">×</button>
+      </header>
+      <div class="project-create-body">
+        <div class="project-create-name-field" id="project-action-name-field">
+          <label for="project-action-name">项目名称</label>
+          <input id="project-action-name" class="project-name-input home-ui-field" type="text" placeholder="请输入项目名称" maxlength="60" autocomplete="off" aria-describedby="project-action-error" required />
+        </div>
+        <p id="project-action-message" class="project-action-message" hidden></p>
+        <span id="project-action-error" class="workflow-name-error project-action-error" role="alert" hidden></span>
+      </div>
+      <footer class="project-create-actions"><button type="button" class="workflow-name-cancel home-ui-button is-secondary" data-close-project-action>取消</button><button type="submit" class="workflow-name-confirm home-ui-button is-primary" id="confirm-project-action">保存</button></footer>
+    </form>
+  </dialog>
+  <dialog id="auto-project-action-dialog" class="project-create-dialog home-ui-dialog" aria-labelledby="auto-project-action-title">
+    <form id="auto-project-action-form" class="project-create-form" novalidate>
+      <header class="project-create-heading"><div class="project-create-title-row"><span class="project-create-icon" aria-hidden="true"><img id="auto-project-action-icon" src="./assets/icons/edit.svg" alt="" /></span><h2 id="auto-project-action-title" class="project-dialog-title">重命名项目</h2></div><button type="button" class="project-create-close" data-close-auto-action aria-label="关闭">×</button></header>
+      <div class="project-create-body"><div class="project-create-name-field"><label for="auto-project-action-name">项目名称</label><input id="auto-project-action-name" class="project-name-input home-ui-field" type="text" placeholder="请输入项目名称" maxlength="60" autocomplete="off" aria-describedby="auto-project-action-error" required /></div><p id="auto-project-action-message" class="project-action-message" hidden></p><span id="auto-project-action-error" class="workflow-name-error project-action-error" role="alert" hidden></span></div>
+      <footer class="project-create-actions"><button type="button" class="workflow-name-cancel home-ui-button is-secondary" data-close-auto-action>取消</button><button type="submit" class="workflow-name-confirm home-ui-button is-primary" id="auto-project-action-confirm">保存</button></footer>
+    </form>
+  </dialog>
+  <dialog id="material-action-dialog" class="home-ui-dialog" aria-labelledby="material-action-title"><div class="dialog-heading"><h2 id="material-action-title"></h2></div><div class="material-action-body"></div><div class="dialog-footer"><button type="button" class="material-action-close home-ui-button is-secondary">关闭</button></div></dialog>
+  <dialog id="material-project-dialog" class="au-scope home-ui-dialog" aria-labelledby="material-project-title"><form id="material-project-form" novalidate><div class="dialog-heading"><h2 id="material-project-title">添加至项目</h2></div><div class="material-project-fields"><label class="au-label home-ui-dialog-label" for="material-asset-name">资产名称</label><input id="material-asset-name" class="au-field home-ui-field home-ui-dialog-field" type="text" maxlength="60" autocomplete="off" placeholder="请输入资产名称" required /><label class="au-label home-ui-dialog-label" for="material-target-project">目标项目</label><select id="material-target-project" class="au-field home-ui-field home-ui-dialog-field" required><option value="">请选择项目</option></select><p id="material-project-error" class="home-ui-dialog-error" role="alert" hidden></p></div><div class="dialog-footer"><button type="button" id="material-project-cancel" class="home-ui-button is-secondary">取消</button><button type="submit" id="material-project-confirm" class="home-ui-button is-primary">添加至项目</button></div></form></dialog>
+  <dialog id="material-team-dialog" class="home-ui-dialog au-scope" aria-labelledby="material-team-title"><form id="material-team-form" novalidate><div class="dialog-heading"><h2 id="material-team-title">申请存入团队库</h2></div><div class="material-project-fields"><label class="home-ui-dialog-label" for="material-team-name">存入名称</label><input id="material-team-name" class="home-ui-field home-ui-dialog-field" type="text" maxlength="60" autocomplete="off" placeholder="请输入资产名称" required /><label class="home-ui-dialog-label" for="material-team-category">存入分类</label><select id="material-team-category" class="au-field home-ui-dialog-field" required><option value="">请选择分类</option><option value="角色">角色</option><option value="服装">服装</option><option value="场景">场景</option><option value="道具">道具</option><option value="音频">音频</option></select><p id="material-team-error" class="home-ui-dialog-error" role="alert" hidden></p></div><div class="dialog-footer"><button type="button" id="material-team-cancel" class="home-ui-button is-secondary">取消</button><button type="submit" id="material-team-confirm" class="home-ui-button is-primary">提交申请</button></div></form></dialog>
+  <dialog id="team-deposit-dialog" class="home-ui-dialog team-deposit-dialog" aria-labelledby="team-deposit-title"><div class="team-deposit-heading"><div><h2 id="team-deposit-title" class="home-ui-dialog-title">存入记录</h2></div><button type="button" class="team-deposit-close" data-deposit-close aria-label="关闭存入记录">×</button></div><div class="team-deposit-tabs" role="group" aria-label="申请状态"><button type="button" data-deposit-filter="pending" aria-pressed="true">待处理 <span id="team-deposit-pending-count">0</span></button><button type="button" data-deposit-filter="processed" aria-pressed="false">已处理 <span id="team-deposit-processed-count">0</span></button></div><div id="team-deposit-list" class="team-deposit-list"></div><p id="team-deposit-empty" class="team-deposit-empty" hidden></p></dialog>
+  <dialog id="team-deposit-detail" class="home-ui-dialog team-deposit-detail" aria-labelledby="team-deposit-detail-title"><div class="team-deposit-heading"><h2 id="team-deposit-detail-title" class="home-ui-dialog-title">存入详情</h2><button type="button" class="team-deposit-close" data-deposit-detail-close aria-label="关闭存入详情">×</button></div><div id="team-deposit-detail-body" class="team-deposit-detail-body"></div><div class="dialog-footer"><button type="button" class="home-ui-button is-secondary" data-deposit-detail-close>关闭</button><button type="button" class="home-ui-button is-secondary" id="team-deposit-reject" hidden>拒绝</button><button type="button" class="home-ui-button is-primary" id="team-deposit-approve" hidden>同意存入</button></div></dialog>
+  <dialog id="material-contribute-dialog" class="home-ui-dialog au-scope" aria-labelledby="material-contribute-title"><form id="material-contribute-form" novalidate><div class="dialog-heading"><h2 id="material-contribute-title">贡献到素材广场</h2></div><div class="material-project-fields"><label class="home-ui-dialog-label" for="material-contribute-category">分类</label><select id="material-contribute-category" class="au-field home-ui-dialog-field" required><option value="">请选择分类</option><option value="角色">角色</option><option value="服装">服装</option><option value="场景">场景</option><option value="道具">道具</option></select><label class="home-ui-dialog-label" for="material-contribute-name">素材名称</label><input id="material-contribute-name" class="home-ui-field home-ui-dialog-field" type="text" maxlength="60" autocomplete="off" placeholder="请输入素材名称" required /><p class="home-ui-dialog-caption">提交审核通过后才会发布至素材广场。</p><p id="material-contribute-error" class="home-ui-dialog-error" role="alert" hidden></p></div><div class="dialog-footer"><button type="button" id="material-contribute-cancel" class="home-ui-button is-secondary">取消</button><button type="submit" class="home-ui-button is-primary">提交审核</button></div></form></dialog>
+  <dialog id="character-preview-dialog" class="home-ui-dialog character-preview-dialog" aria-labelledby="character-preview-title">
+    <div class="dialog-heading"><h2 id="character-preview-title">角色预览</h2><button type="button" class="character-dialog-close" data-close-character-preview aria-label="关闭">×</button></div>
+    <div class="character-preview-body">
+      <div class="character-preview-image"><img id="character-preview-image" alt="" /></div>
+      <section class="character-preview-voice" aria-labelledby="character-preview-voice-title">
+        <h3 id="character-preview-voice-title">角色声音</h3>
+        <div class="character-preview-voice-row">
+          <strong id="character-preview-voice-value" class="character-preview-voice-value">暂未设置声音</strong>
+          <audio id="character-preview-audio" controls preload="metadata" hidden aria-label="播放角色声音"></audio>
+        </div>
+        <div class="character-preview-voice-actions"><button type="button" class="home-ui-button is-primary" id="character-preview-change">设置声音</button><button type="button" class="home-ui-button is-secondary" id="character-preview-remove" hidden>删除声音</button></div>
+        <p id="character-preview-voice-error" class="home-ui-dialog-error" role="alert" hidden></p>
+      </section>
+    </div>
+    <div class="dialog-footer"><button type="button" class="home-ui-button is-secondary" data-close-character-preview>关闭</button></div>
+  </dialog>
+  <dialog id="character-voice-dialog" class="home-ui-dialog" aria-labelledby="character-voice-title" aria-describedby="character-voice-notice">
+    <form id="character-voice-form" class="character-voice-shell" novalidate>
+      <div class="dialog-heading"><h2 id="character-voice-title">设置声音</h2><button type="button" class="character-dialog-close" id="character-voice-close" aria-label="关闭">×</button></div>
+      <div class="character-voice-body">
+        <p class="home-ui-dialog-caption character-voice-caption">一个角色只有一个声音</p>
+        <div class="character-voice-notice"><span aria-hidden="true">ⓘ</span><p id="character-voice-notice" class="home-ui-dialog-body"></p></div>
+        <div class="character-voice-tabs" role="tablist" aria-label="设置声音方式">
+          <button type="button" class="home-ui-tab is-mode" role="tab" id="character-voice-presets-tab" aria-controls="character-voice-presets" aria-selected="true">预置声音</button>
+          <button type="button" class="home-ui-tab is-mode" role="tab" id="character-voice-upload-tab" aria-controls="character-voice-upload" aria-selected="false" tabindex="-1">上传声音</button>
+        </div>
+        <section id="character-voice-presets" role="tabpanel" aria-labelledby="character-voice-presets-tab"><p class="home-ui-dialog-caption character-voice-caption">以下为本地合成的试听示例。</p><div id="character-voice-preset-list"></div></section>
+        <section id="character-voice-upload" role="tabpanel" aria-labelledby="character-voice-upload-tab" hidden>
+          <button type="button" class="character-voice-drop" id="character-voice-drop"><span aria-hidden="true">↑</span><strong>上传 5–10 秒清晰人声</strong><small>支持 MP3、WAV、MP4，文件最大 20MB</small></button>
+          <input id="character-voice-file" type="file" accept=".mp3,.wav,.mp4,audio/mpeg,audio/wav,video/mp4" hidden />
+          <div id="character-voice-selected" class="character-voice-selected" hidden><div><strong id="character-voice-filename"></strong><small id="character-voice-filemeta" class="home-ui-dialog-caption"></small></div><button type="button" class="character-voice-file-remove" id="character-voice-file-remove" aria-label="移除已选声音文件">×</button></div>
+          <audio id="character-voice-upload-audio" controls preload="metadata" hidden aria-label="试听已选声音文件"></audio>
+          <div class="character-voice-name-field"><label class="home-ui-dialog-label" for="character-voice-name">声音名称</label><input id="character-voice-name" class="home-ui-field home-ui-dialog-field" type="text" maxlength="60" placeholder="如：男主 · 磁性低音" aria-describedby="character-voice-error" /></div>
+          <p class="home-ui-dialog-caption">保存原音频供角色试听，暂不进行音色克隆。</p>
+        </section>
+        <p id="character-voice-error" class="home-ui-dialog-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-footer"><button type="button" id="character-voice-cancel" class="home-ui-button is-secondary">取消</button><button type="submit" id="character-voice-upload-confirm" class="home-ui-button is-primary" hidden>保存并使用</button></div>
+    </form>
+  </dialog>
+  <dialog id="character-voice-delete-dialog" class="home-ui-dialog" aria-labelledby="character-voice-delete-title">
+    <div class="dialog-heading"><h2 id="character-voice-delete-title">删除声音</h2><button type="button" class="character-dialog-close" data-cancel-voice-delete aria-label="关闭">×</button></div>
+    <p id="character-voice-delete-message" class="home-ui-dialog-body"></p><p class="home-ui-dialog-caption">仅移除角色的默认声音，角色图片及已有项目内容会保留。</p>
+    <p id="character-voice-delete-error" class="home-ui-dialog-error" role="alert" hidden></p>
+    <div class="dialog-footer"><button type="button" class="home-ui-button is-secondary" data-cancel-voice-delete>取消</button><button type="button" id="character-voice-delete-confirm" class="home-ui-button is-primary">删除声音</button></div>
+  </dialog>
+  <dialog id="home-dialog" class="home-ui-dialog"><div class="dialog-heading"><h2 id="dialog-title"></h2><button class="close-dialog" aria-label="关闭">×</button></div><div id="dialog-content"></div><div class="dialog-footer"><button class="close-dialog home-ui-button is-secondary">关闭</button></div></dialog>
+  <link rel="stylesheet" href="./header-help.css?v=unified-menu-1" />
+  <script src="./header-help.js?v=icons-2" defer></script>
+</body>
+</html>

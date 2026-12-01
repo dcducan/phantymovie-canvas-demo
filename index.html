@@ -4,13 +4,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PhanthyMovie 项目列表</title>
-    <link rel="stylesheet" href="./styles.css?v=video-slots-v8" />
+    <script>if (new URLSearchParams(location.search).get('embed') === 'movie-agent') document.documentElement.classList.add('movie-agent-embed');</script>
+    <style>
+      .movie-agent-embed body { overflow: hidden; }
+      .movie-agent-embed .topbar,
+      .movie-agent-embed .workflow-sidebar,
+      .movie-agent-embed .ambient { display: none !important; }
+      .movie-agent-embed .workflow-home-view.is-model-chat-page { inset: 0; height: 100dvh; margin: 0; width: 100%; }
+      .movie-agent-embed .workflow-home-view.is-model-chat-page .workflow-model-chat-main { height: 100%; }
+    </style>
+    <script src="./demo-auth.js?v=demo-auth-2"></script>
+    <script>
+      if (!DemoAuth.loggedIn() && new URLSearchParams(location.search).get('embed') !== 'movie-agent' && (location.hash.startsWith('#/project/') || new URLSearchParams(location.search).has('create-project'))) DemoAuth.login();
+      window.addEventListener('hashchange', () => {
+        if (!DemoAuth.loggedIn() && location.hash.startsWith('#/project/')) DemoAuth.login();
+      });
+    </script>
+    <link rel="stylesheet" href="./styles.css?v=shared-controls-v2" />
     <link rel="stylesheet" href="./model-chat-input.css?v=8" />
     <link rel="stylesheet" href="./model-chat-benefits.css?v=4" />
+    <link rel="stylesheet" href="./movie-agent.css?v=system-assets-wide-1" />
     <link rel="stylesheet" href="./assets/vendor/driverjs/driver.css" />
     <link rel="stylesheet" href="./home-onboarding.css?v=16" />
     <link rel="stylesheet" href="./refund-notifications.css?v=1" />
-    <link rel="stylesheet" href="./notification-center.css?v=1" />
+    <link rel="stylesheet" href="./notification-center.css?v=system-accent-1" />
   </head>
   <body>
     <main class="page-shell">
@@ -23,7 +40,7 @@
           <button class="account-back-button" type="button" id="account-back-trigger" aria-label="返回上一工作页面" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>
           </button>
-        <button class="brand" type="button" id="brand-home-trigger" aria-label="返回创作中心">
+        <button class="brand" type="button" id="brand-home-trigger" aria-label="返回新首页">
           <img
             class="brand-icon"
             src="./assets/home/brand-icon.svg"
@@ -44,17 +61,22 @@
           <button class="topbar-nav-item" type="button" data-nav-target="materials">素材广场</button>
         </nav>
 
-        <div class="topbar-actions">
+        <div class="topbar-actions home-header-actions">
           <button class="activity-link-button" type="button" id="limited-activity-trigger">限时活动</button>
           <button class="link-button" type="button" id="recharge-center-trigger">充值中心</button>
-          <button class="credit-button" type="button">
-            <img src="./assets/icons/credit.svg" alt="" />
-            <span>2000</span>
+          <button class="credit-button home-header-credits" type="button" id="project-credits-trigger" aria-label="星钻余额 2000，充值中心">
+            <img class="credit-sparkle" src="./assets/new-home/credit-sparkle.svg" alt="" />
+            <span class="topbar-credit-value">2000</span>
+            <span class="project-credit-cart credit-divider" aria-hidden="true"></span>
+            <img class="project-credit-cart" src="./assets/new-home/cart.svg" alt="" />
           </button>
-          <button class="icon-button dimmed" type="button" aria-label="提醒">
-            <img src="./assets/icons/bell.svg" alt="" />
-          </button>
-          <button class="avatar-button" type="button" id="avatar-trigger" aria-label="用户头像" aria-expanded="false" aria-controls="avatar-panel">
+          <div class="home-header-tools" role="group" aria-label="帮助与通知">
+            <button class="home-header-book" type="button" aria-label="帮助" title="帮助"><img src="./assets/new-home/circle-question-mark.svg" alt="" /></button>
+            <button class="icon-button dimmed home-header-notification" type="button" aria-label="提醒">
+              <img src="./assets/new-home/bell.svg" alt="" />
+            </button>
+          </div>
+          <button class="avatar-button home-header-avatar" type="button" id="avatar-trigger" aria-label="用户头像" aria-expanded="false" aria-controls="avatar-panel">
             <img src="./assets/images/avatar-sunny.jpg" alt="" />
           </button>
         </div>
@@ -277,42 +299,28 @@
 
       <section class="content" id="list-view">
         <aside class="canvas-list-sidebar" id="canvas-list-sidebar">
+          <a class="project-sidebar-brand" href="./new-home.html" aria-label="返回新首页" title="返回新首页"><img src="./assets/new-home/brand-mark.svg" alt="" /><img src="./assets/new-home/brand-wordmark.svg" alt="PhanthyMovie" /></a>
           <div class="sidebar-project-head">
-            <button class="sidebar-back" type="button" id="sidebar-back-trigger" aria-label="返回项目列表">
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M9.667 3.333 5 8l4.667 4.667" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
             <strong id="sidebar-project-name">测试项目</strong>
-          </div>
-          <div class="sidebar-project-card">
             <div class="sidebar-tags">
               <span class="sidebar-tag" id="sidebar-ratio-tag">16:9 横屏</span>
               <span class="sidebar-tag" id="sidebar-style-tag">电影感</span>
             </div>
           </div>
-          <section class="sidebar-mode-panel">
-            <div class="sidebar-mode-head">
-              <span class="sidebar-project-label">当前模式</span>
-              <div class="sidebar-mode-row">
-                <strong class="sidebar-mode-current">无限画布</strong>
-                <button class="sidebar-mode-switch" type="button" data-open-mode-modal="true">
-                  <span>切换模式</span>
-                </button>
-              </div>
-            </div>
-          </section>
+          <div class="project-home-mode-slot" data-project-mode-slot="canvas"></div>
+          <div class="project-sidebar-current-mode" aria-label="当前模式：画布"><img src="./assets/new-home/canvas.svg" alt="" /></div>
           <nav class="sidebar-nav">
-            <button class="sidebar-nav-item active" type="button" data-canvas-nav="list"><img src="./assets/icons/grid.svg" alt="" /><span>画布列表</span></button>
-            <button class="sidebar-nav-item" type="button" data-canvas-nav="assets"><img src="./assets/icons/image.svg" alt="" /><span>项目资产库</span></button>
-            <button class="sidebar-nav-item sidebar-history-nav" type="button" id="canvas-history-nav-trigger" data-canvas-nav="history"><img src="./assets/icons/clock.svg" alt="" /><span>生成历史</span></button>
+            <button class="sidebar-nav-item active" type="button" data-canvas-nav="list" aria-label="画布列表" title="画布列表"><img src="./assets/icons/grid.svg" alt="" /><span>画布列表</span></button>
+            <button class="sidebar-nav-item" type="button" data-canvas-nav="assets" aria-label="项目资产库" title="项目资产库"><img src="./assets/icons/image.svg" alt="" /><span>项目资产库</span></button>
           </nav>
+          <button class="sidebar-nav-item sidebar-history-nav" type="button" id="canvas-history-nav-trigger" data-canvas-nav="history" aria-label="生成历史" title="生成历史"><img src="./assets/icons/clock.svg" alt="" /><span>生成历史</span></button>
+          <button class="project-sidebar-toggle" type="button" data-project-sidebar-toggle aria-label="收起项目导航"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5" /></svg></button>
         </aside>
 
         <div class="content-main" id="content-main">
         <div class="heading-row">
           <div class="heading-copy">
-            <button class="back-link" type="button" id="back-trigger">返回项目列表</button>
+            <button class="back-link" type="button" id="back-trigger">返回新首页</button>
             <h1 id="page-title">我的项目</h1>
             <p id="page-subtitle">管理您的 AI影视创作</p>
           </div>
@@ -367,29 +375,21 @@
 
       <section class="workflow-home-view is-hidden" id="workflow-home-view">
         <aside class="workflow-sidebar" aria-label="工作流导航">
+          <a class="project-sidebar-brand" href="./new-home.html" aria-label="返回新首页" title="返回新首页"><img src="./assets/new-home/brand-mark.svg" alt="" /><img src="./assets/new-home/brand-wordmark.svg" alt="PhanthyMovie" /></a>
           <div class="workflow-project-head">
-            <button class="workflow-back" type="button" id="workflow-back-trigger" aria-label="返回项目列表">
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M9.667 3.333 5 8l4.667 4.667" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <div>
-              <strong id="workflow-project-name">测试项目</strong>
-              <div class="workflow-project-tags">
-                <span id="workflow-ratio-tag">16:9 横屏</span>
-                <span id="workflow-style-tag">写实</span>
-              </div>
+            <strong id="workflow-project-name">测试项目</strong>
+            <div class="workflow-project-tags">
+              <span id="workflow-ratio-tag">16:9 横屏</span>
+              <span id="workflow-style-tag">写实</span>
             </div>
           </div>
-
-          <section class="workflow-mode-panel">
-            <span>当前模式</span>
-            <div>
-              <strong>工作流</strong>
-              <button type="button" id="workflow-mode-switch-trigger">切换模式</button>
-            </div>
-          </section>
-
+          <div class="project-home-mode-slot" data-project-mode-slot="workflow">
+            <nav class="project-home-modes" id="project-home-modes" aria-label="项目模式" hidden>
+              <button type="button" data-project-home-mode="workflow" aria-pressed="true"><img src="./assets/new-home/workflow.svg" alt="" />工作流</button>
+              <button type="button" data-project-home-mode="infinite-canvas" aria-pressed="false"><img src="./assets/new-home/canvas.svg" alt="" />画布</button>
+            </nav>
+          </div>
+          <div class="project-sidebar-current-mode" aria-label="当前模式：工作流"><img src="./assets/new-home/workflow.svg" alt="" /></div>
           <nav class="workflow-nav" aria-label="工作流菜单">
             <button class="workflow-nav-item" type="button" title="快捷创作" data-workflow-page="quick">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -416,13 +416,6 @@
                 <path d="m10 9 5 3-5 3V9Z" />
               </svg>
               <span>拍摄台</span>
-            </button>
-            <button class="workflow-nav-item" type="button" title="模型对话广场" data-workflow-page="model-chat">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M10 3h4M12 3v6l-6 10h12L12 9" />
-              </svg>
-              <span>模型对话广场</span>
-              <em class="model-chat-free-badge model-chat-nav-badge" title="视频生成每次额外赠送一条范式自研视频大模型结果"><img class="model-chat-gift-icon" src="./assets/icons/gift.svg" alt="" />限时免费</em>
             </button>
           </nav>
           <button class="workflow-nav-item workflow-recycle-nav" type="button" title="生成历史" data-workflow-page="recycle">
@@ -765,54 +758,6 @@
         </div>
       </div>
 
-      <div class="modal-backdrop" id="project-mode-modal">
-        <div class="modal-shell project-mode-modal-shell" role="dialog" aria-modal="true" aria-labelledby="project-mode-title">
-          <div class="modal-header">
-            <h2 id="project-mode-title">创作模式</h2>
-            <button class="icon-close" type="button" data-close-modal="project-mode-modal" aria-label="关闭">
-              <img src="./assets/icons/close.svg" alt="" />
-            </button>
-          </div>
-
-          <div class="modal-body project-mode-modal-body">
-            <div class="project-mode-modal-hero">
-              <h3>创作模式</h3>
-              <p>同一项目下共享项目资产数据。请选择一种模式开始你的创作之旅。</p>
-            </div>
-            <div class="project-mode-grid">
-              <button class="project-mode-card" type="button" data-project-mode="workflow">
-                <div class="project-mode-card-icon">
-                  <img src="./assets/home/home-workflow.svg" alt="" />
-                </div>
-                <strong>工作流</strong>
-                <span>适合流程化拆解与自动化生成，强调创作链路与环节衔接。</span>
-                <em>立即进入</em>
-              </button>
-              <button class="project-mode-card" type="button" data-project-mode="auto" disabled>
-                <div class="project-mode-card-icon">
-                  <img src="./assets/home/home-auto.svg" alt="" />
-                </div>
-                <strong>全自动 AI 生成</strong>
-                <span>适合自动拆场、批量出图与生成，偏向高效率批处理制作。</span>
-                <em>即将开放</em>
-              </button>
-              <button class="project-mode-card is-primary" type="button" data-project-mode="infinite-canvas">
-                <div class="project-mode-card-icon">
-                  <img src="./assets/home/home-canvas.svg" alt="" />
-                </div>
-                <strong>无限画布</strong>
-                <span>进入画布列表，使用节点式创作方式组织镜头、图片与全景生成。</span>
-                <em>立即进入</em>
-              </button>
-            </div>
-            <div class="project-mode-modal-footnote">
-              <img src="./assets/home/home-footnote.svg" alt="" />
-              <span>工作流和无限画布共享当前项目资产数据，可按创作阶段自由切换。</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <div class="modal-backdrop" id="limited-activity-modal">
         <div class="modal-shell limited-activity-modal-shell" role="dialog" aria-modal="true" aria-labelledby="limited-activity-title">
           <button class="limited-activity-close" type="button" data-close-modal="limited-activity-modal" aria-label="关闭">
@@ -1042,17 +987,24 @@
     <script src="./model-chat-rules.js?v=4"></script>
     <script src="./model-chat-benefits.js?v=4"></script>
     <script src="./account-center.js?v=23"></script>
-    <script src="./script.js?v=account-center-v10"></script>
+    <script src="./script.js?v=canvas-default-cover-13"></script>
+    <script src="./movie-agent-dots.js"></script>
     <script src="./timeline-export.js"></script>
     <script src="./assets/vendor/driverjs/driver.js"></script>
-    <script src="./home-onboarding.js?v=9"></script>
-    <script src="./workspace-onboarding.js?v=4"></script>
+    <script src="./home-onboarding.js?v=project-info-modes-11"></script>
+    <script src="./workspace-onboarding.js?v=help-menu-6"></script>
     <script src="./refund-notifications.js?v=1"></script>
     <script src="./notification-center.js?v=1"></script>
-    <link rel="stylesheet" href="./account-ui.css?v=27" />
-    <link rel="stylesheet" href="./account-components.css?v=20" />
+    <link rel="stylesheet" href="./account-ui.css?v=28" />
+    <link rel="stylesheet" href="./account-components.css?v=21" />
     <link rel="stylesheet" href="./account-menu.css?v=17" />
     <link rel="stylesheet" href="./creator-center.css?v=3" />
     <script src="./account-menu.js?v=12"></script>
-  </body>
+    <script src="./account-entry-bridge.js?v=style-unspecified-1"></script>
+    <link rel="stylesheet" href="./home-header.css?v=credit-separator-1" />
+    <link rel="stylesheet" href="./project-home.css?v=project-info-left-13" />
+    <link rel="stylesheet" href="./popup-surfaces.css?v=1" />
+    <link rel="stylesheet" href="./header-help.css?v=unified-menu-1" />
+  <script src="./header-help.js?v=icons-2"></script>
+</body>
 </html>

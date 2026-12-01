@@ -3,11 +3,11 @@
 :root {
   --au-font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
   --au-text:#ededed; --au-secondary:#a0a0a0; --au-muted:#858585;
-  --au-page:#111; --au-surface:#1b1b1b; --au-raised:#303030;
+  --au-page:#050505; --au-surface:#1b1b1b; --au-raised:#303030;
   --au-field:#262626; --au-field-hover:#303030; --au-line:#343434;
   --au-accent:#f2f2f2; --au-accent-hover:#dedede; --au-ink:#171717;
   --au-link:#85d4cf; --au-link-hover:#b0e9e4; --au-disabled:#727272;
-  --au-dialog:#222; --au-menu:#202122; --au-option:#2e3031;
+  --au-dialog:#1b1b1d; --au-menu:#1b1b1d; --au-option:#2e3031;
   --au-focus:#777; --au-radius:16px; --au-control-radius:10px;
   --au-dialog-radius:18px; --au-menu-radius:12px; --au-control-height:40px;
   --au-benefit-surface:linear-gradient(110deg,#293330,#252b2b); --au-benefit-text:#d7e4df; --au-benefit-muted:#99aaa4;

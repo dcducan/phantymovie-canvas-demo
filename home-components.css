@@ -1,0 +1,295 @@
+/* 首页及导航页基础组件规范。页面样式负责布局，组件类负责通用外观。 */
+.new-home-preview {
+  --home-dialog-bg: #1b1b1d;
+  --home-dialog-radius: 16px;
+  --home-dialog-min-width: 320px;
+  --home-dialog-width: 600px;
+  --home-dialog-inset: 16px;
+  --home-dialog-padding: 24px;
+  --home-dialog-title-size: 18px;
+  --home-dialog-title-color: #f5f5f5;
+  --home-dialog-body-size: 14px;
+  --home-dialog-body-color: #ddd;
+  --home-dialog-label-size: 13px;
+  --home-dialog-label-color: #a0a0a0;
+  --home-dialog-caption-size: 12px;
+  --home-dialog-caption-color: #999;
+  --home-dialog-error-color: #ffa5a5;
+  --home-dialog-button-size: 14px;
+  --home-dialog-button-primary-bg: #dee5e2;
+  --home-dialog-button-primary-text: #202626;
+  --home-action-primary-bg: #dee5e2;
+  --home-action-primary-text: #202626;
+  --home-action-accent-bg: var(--home-accent);
+  --home-action-accent-text: #080808;
+  --home-dialog-button-secondary-bg: #303030;
+  --home-dialog-button-secondary-text: #ededed;
+  --home-dialog-button-outline-border: #ffffff33;
+  --home-dialog-field-height: 44px;
+  --home-dialog-field-radius: 10px;
+  --home-dialog-field-bg: #303030;
+  --home-dialog-field-hover: #383838;
+  --home-dialog-field-text: #ededed;
+  --home-dialog-field-placeholder: #999;
+  --home-dialog-field-focus: #777;
+  --home-dialog-menu-bg: #202122;
+  --home-dialog-menu-border: #444;
+  --home-control-bg: #303030;
+  --home-control-hover: #383838;
+  --home-control-radius: 10px;
+  --home-control-focus: #777;
+  --home-button-radius: 8px;
+  --home-control-height: 40px;
+  --home-component-text: #ededed;
+  --home-font-family: "PingFang SC", "MiSans", "Helvetica Neue", Arial, sans-serif;
+  --home-text-primary: #f5f5f5;
+  --home-text-secondary: #ffffff99;
+  --home-text-muted: #ffffff80;
+  --home-page-bg: #080808;
+  --home-panel-bg: #181818;
+  --home-accent: #69e3ec;
+  --home-accent-ink: #082d31;
+  --home-font-xs: 10px;
+  --home-font-sm: 12px;
+  --home-font-label: 13px;
+  --home-font-body: 14px;
+  --home-font-card: 15px;
+  --home-font-tab: 16px;
+  --home-font-section: 20px;
+  --home-font-page: 24px;
+  --home-font-hero: 40px;
+  --home-radius-card: 8px;
+  --home-radius-feature-card: 16px;
+  --home-radius-pill: 999px;
+  --home-menu-hover: #303030;
+}
+/* Dialog shells: default 600px, with a 320px floor only when the viewport permits. */
+.new-home-preview .project-create-dialog.home-ui-dialog { --home-dialog-width: 520px; --home-dialog-radius: 24px; padding: 0; }
+.new-home-preview .material-preview-dialog.home-ui-dialog { --home-dialog-width: 980px; }
+.new-home-preview .home-ui-dialog.au-scope { --home-dialog-width: 600px; }
+.new-home-preview .home-ui-dialog {
+  box-sizing: border-box;
+  width: min(var(--home-dialog-width), calc(100vw - 2 * var(--home-dialog-inset)));
+  min-width: min(var(--home-dialog-min-width), calc(100vw - 2 * var(--home-dialog-inset)));
+  border: 0;
+  border-radius: var(--home-dialog-radius);
+  background: var(--home-dialog-bg);
+  color: var(--home-dialog-body-color);
+  font-family: var(--home-font-family);
+  font-size: var(--home-dialog-body-size);
+  line-height: 1.6;
+}
+.new-home-preview .home-ui-dialog .dialog-heading h2,
+.new-home-preview .home-ui-dialog .home-ui-dialog-title { margin: 0; color: var(--home-dialog-title-color); font-size: var(--home-dialog-title-size); font-weight: 500; line-height: 1.5; }
+.new-home-preview .home-ui-dialog .home-ui-dialog-body { color: var(--home-dialog-body-color); font-size: var(--home-dialog-body-size); line-height: 1.6; }
+.new-home-preview .home-ui-dialog .home-ui-dialog-label { color: var(--home-dialog-label-color); font-size: var(--home-dialog-label-size); }
+.new-home-preview .home-ui-dialog .home-ui-dialog-caption { color: var(--home-dialog-caption-color); font-size: var(--home-dialog-caption-size); }
+.new-home-preview .home-ui-dialog .home-ui-dialog-error { color: var(--home-dialog-error-color); font-size: var(--home-dialog-caption-size); }
+.new-home-preview .home-ui-dialog .home-ui-dialog-field,
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-trigger {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--home-dialog-field-height);
+  min-height: var(--home-dialog-field-height);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--home-dialog-field-radius);
+  background: var(--home-dialog-field-bg);
+  color: var(--home-dialog-field-text);
+  font: 400 var(--home-dialog-body-size)/1.5 var(--home-font-family);
+}
+.new-home-preview .home-ui-dialog .home-ui-dialog-field::placeholder { color: var(--home-dialog-field-placeholder); }
+.new-home-preview .home-ui-dialog .home-ui-dialog-field:focus-visible,
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-trigger:focus-visible { outline: none; border-color: transparent; }
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-color: transparent; background: var(--home-control-bg); text-align: left; cursor: pointer; }
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-trigger:is(:hover,[aria-expanded="true"]) { background: #303030; border-color: transparent; }
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-trigger > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-trigger > span:last-child { color: var(--home-dialog-field-placeholder); }
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-trigger[aria-expanded="true"] { border-color: transparent; }
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-menu { background: #1b1b1d; border: 0; border-radius: 12px; color: var(--home-dialog-field-text); }
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-menu .as-model-option { border-color: transparent; background: #1b1b1d; }
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-menu .as-model-option:not(:is(:hover,:focus-visible,.is-selected)) { background: #1b1b1d; }
+.new-home-preview .home-ui-dialog .material-project-fields .home-ui-dialog-field { height: var(--home-dialog-field-height); border-color: transparent; border-radius: var(--home-dialog-field-radius); background: var(--home-dialog-field-bg); color: var(--home-dialog-field-text); font-size: var(--home-dialog-body-size); }
+.new-home-preview .home-ui-dialog .material-project-fields .home-ui-dialog-select-trigger { height: var(--home-dialog-field-height); min-height: var(--home-dialog-field-height); border-radius: var(--home-dialog-field-radius); background: var(--home-dialog-field-bg); }
+.new-home-preview .home-ui-dialog .material-project-fields .home-ui-dialog-select-trigger:is(:hover,[aria-expanded="true"]) { border-color: transparent; background: var(--home-dialog-field-bg); }
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-menu .as-model-option { min-height: 40px; font-size: var(--home-dialog-body-size); }
+.new-home-preview .home-ui-dialog .home-ui-dialog-select-menu .as-model-option:is(:hover,:focus-visible,.is-selected) { border-color: transparent; background: var(--home-dialog-field-bg); }
+.new-home-preview .home-ui-dialog .home-ui-button { font-size: var(--home-dialog-button-size); }
+.new-home-preview .home-ui-dialog .home-ui-button.is-primary { background: var(--home-dialog-button-primary-bg); color: var(--home-dialog-button-primary-text); }
+.new-home-preview .home-ui-dialog .home-ui-button.is-secondary { background: var(--home-dialog-button-secondary-bg); color: var(--home-dialog-button-secondary-text); }
+.new-home-preview .home-ui-dialog .home-ui-button.is-outline { border-color: var(--home-dialog-button-outline-border); }
+/* Apply the same type and action hierarchy to the existing home-page dialogs. */
+.new-home-preview .home-ui-dialog :is(.dialog-footer,.project-create-actions) { gap: 10px; }
+.new-home-preview .home-ui-dialog :is(.dialog-footer button,.project-create-actions button):focus-visible { outline: 1px solid var(--home-control-focus); outline-offset: 2px; }
+.new-home-preview .home-ui-dialog .material-action-close,
+.new-home-preview #home-dialog .dialog-footer .close-dialog { background: var(--home-dialog-button-secondary-bg); color: var(--home-dialog-button-secondary-text); }
+.new-home-preview .home-ui-dialog .home-ui-dialog-label,
+.new-home-preview .home-ui-dialog .material-project-fields label { color: var(--home-dialog-label-color); font-size: var(--home-dialog-label-size); }
+.new-home-preview .project-create-dialog.home-ui-dialog .project-dialog-title { color: var(--home-dialog-title-color); font-size: var(--home-dialog-title-size); font-weight: 500; line-height: 1.5; }
+.new-home-preview .project-create-dialog.home-ui-dialog :is(.project-create-name-field label,.project-action-message) { font-size: var(--home-dialog-body-size); color: var(--home-dialog-body-color); }
+.new-home-preview .project-create-dialog.home-ui-dialog :is(.workflow-name-error,.project-action-error) { font-size: var(--home-dialog-caption-size); color: var(--home-dialog-error-color); }
+.new-home-preview .project-create-dialog.home-ui-dialog .workflow-name-confirm { background: var(--home-dialog-button-primary-bg); color: var(--home-dialog-button-primary-text); font-size: var(--home-dialog-button-size); }
+.new-home-preview .project-create-dialog.home-ui-dialog .workflow-name-cancel { font-size: var(--home-dialog-button-size); }
+.new-home-preview .home-ui-dialog :is(.dialog-footer button,.material-action-body) { font-size: var(--home-dialog-body-size); }
+.new-home-preview .home-ui-dialog .material-project-fields label { font-size: var(--home-dialog-label-size); color: var(--home-dialog-label-color); }
+.new-home-preview .home-ui-dialog .material-project-fields :is(input,select,.au-select-trigger) { font-size: var(--home-dialog-body-size); }
+.new-home-preview .home-ui-dialog .material-action-body { color: var(--home-dialog-body-color); line-height: 1.6; }
+.new-home-preview .home-ui-dialog :is(#material-project-error,#material-team-error) { font-size: var(--home-dialog-caption-size); color: var(--home-dialog-error-color); }
+/* Notification center is a wide, two-column modal, not a 600px form. */
+.new-home-preview .home-ui-notice-dialog { border: 0; border-radius: var(--home-dialog-radius); background: var(--home-dialog-bg); color: var(--home-dialog-body-color); font-family: var(--home-font-family); font-size: var(--home-dialog-body-size); }
+.new-home-preview .home-ui-notice-dialog :is(.notice-inbox-header h2,.notice-detail-body h2) { color: var(--home-dialog-title-color); font-size: var(--home-dialog-title-size); font-weight: 500; }
+@media (max-width: 700px) {
+  .new-home-preview .project-create-dialog.home-ui-dialog { --home-dialog-radius: 20px; }
+}
+.new-home-preview .project-create-dialog .project-name-input.home-ui-field { --home-control-height: 44px; padding: 0 14px; border-color: transparent; }
+.new-home-preview .project-create-dialog .workflow-name-cancel.home-ui-button.is-secondary { padding: 0 20px; border: 0; border-radius: var(--home-button-radius); background: var(--home-dialog-button-secondary-bg); color: var(--home-dialog-button-secondary-text); }
+.new-home-preview .home-ui-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--home-control-height);
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--home-control-radius);
+  background: var(--home-control-bg);
+  color: var(--home-component-text);
+  font: inherit;
+}
+.new-home-preview .home-ui-field:focus-visible {
+  outline: none;
+  border-color: transparent;
+}
+.new-home-preview .home-ui-field:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+.new-home-preview .home-ui-button {
+  min-height: var(--home-control-height);
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--home-button-radius);
+  background: var(--home-control-hover);
+  color: var(--home-component-text);
+  font: inherit;
+}
+.new-home-preview .home-ui-button:disabled { opacity: .6; cursor: not-allowed; }
+.new-home-preview .home-ui-button:focus-visible { outline: 1px solid var(--home-control-focus); outline-offset: 2px; }
+.new-home-preview .home-ui-select-trigger { width: 100%; text-align: left; }
+.new-home-preview .form.au-scope .au-select-trigger,
+.new-home-preview .home-ui-dialog .au-select-trigger { border-color: transparent; background: var(--home-control-bg); }
+.new-home-preview .form.au-scope .au-select-trigger:is(:hover,[aria-expanded='true'],:focus-visible),
+.new-home-preview .home-ui-dialog .au-select-trigger:is(:hover,[aria-expanded='true'],:focus-visible) { outline: none; border-color: transparent; background: var(--home-control-bg); }
+.new-home-preview .home-ui-sort-select { display: block; flex: none; width: 144px; height: 40px; padding: 0; border: 0; border-radius: var(--home-control-radius); background: transparent; }
+.new-home-preview .home-ui-sort-select select[hidden] { display: none; }
+.new-home-preview .home-ui-sort-select .home-ui-sort-trigger,
+.new-home-preview .my-projects-actions .my-projects-batch { display: flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--home-control-radius); background: var(--home-control-bg); color: var(--home-component-text); font-size: 13px; font-weight: 400; box-shadow: none; }
+.new-home-preview .form.au-scope .home-ui-sort-select .home-ui-sort-trigger { width: 100%; border-color: transparent; background: var(--home-control-bg); }
+.new-home-preview .my-projects-actions .my-projects-batch { border-radius: var(--home-control-radius); }
+.new-home-preview .my-projects-actions .my-projects-sort .home-ui-sort-trigger { height: 40px; min-height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--home-control-radius); background: var(--home-control-bg); color: var(--home-component-text); font-size: 13px; }
+.new-home-preview .home-ui-sort-select.au-scope .home-ui-sort-trigger {
+  box-sizing: border-box;
+  min-width: 0;
+  border-color: transparent;
+  background: var(--home-control-bg);
+  font: 400 13px/1.5 var(--home-font-family);
+}
+.new-home-preview :is(.home-ui-sort-select.au-scope,.form.au-scope .home-ui-sort-select) .home-ui-sort-trigger:is(:hover,[aria-expanded='true'],:focus-visible) { outline: none; border-color: transparent; background: var(--home-control-bg); }
+.new-home-preview .home-ui-sort-trigger::before { content: ''; flex: none; width: 16px; height: 16px; background: #aaa; -webkit-mask: url('./assets/CodeBuddyAssets/1_4708/50.svg') center/contain no-repeat; mask: url('./assets/CodeBuddyAssets/1_4708/50.svg') center/contain no-repeat; }
+.new-home-preview .home-ui-sort-trigger.is-filter::before { -webkit-mask-image: url('./assets/icons/filter.svg'); mask-image: url('./assets/icons/filter.svg'); }
+.new-home-preview .home-ui-sort-trigger > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.new-home-preview .home-ui-sort-trigger > span:last-child { flex: none; color: #999; font-size: 15px; }
+.new-home-preview .home-ui-sort-trigger:hover,
+.new-home-preview .my-projects-actions .my-projects-batch:hover { border-color: transparent; background: var(--home-control-bg); }
+.new-home-preview .home-ui-sort-select .home-ui-sort-trigger[aria-expanded='true'],
+.new-home-preview .my-projects-actions .my-projects-sort .home-ui-sort-trigger[aria-expanded='true'] { border-color: transparent; background: var(--home-control-bg); }
+.new-home-preview .my-projects-actions .my-projects-batch[aria-pressed='true'] { border-color: #8ae0ea; background: var(--home-control-bg); color: #8ae0ea; }
+.new-home-preview .my-projects-actions .my-projects-batch:focus-visible { outline: 2px solid #8ae0ea; outline-offset: 2px; }
+.new-home-preview .home-ui-sort-trigger:focus-visible { outline: none; border-color: transparent; }
+.new-home-preview :is(#preview-project-menu,#preview-sort-menu,#preview-filter-menu,#dialog-example-category-menu).as-model-picker,
+.new-home-preview .as-model-picker.home-ui-sort-menu { box-sizing: border-box; padding: 4px 10px; border: 0; border-radius: var(--home-control-radius); background: #1b1b1d; box-shadow: 0 14px 36px #0009; }
+.new-home-preview :is(#preview-project-menu,#preview-sort-menu,#preview-filter-menu,#dialog-example-category-menu) .as-model-option,
+.new-home-preview .as-model-picker.home-ui-sort-menu .as-model-option { min-height: 38px; padding: 7px 10px; border: 0; border-radius: 7px; background: #1b1b1d; color: #ddd; }
+.new-home-preview :is(#preview-project-menu,#preview-sort-menu,#preview-filter-menu,#dialog-example-category-menu) .as-model-option:is(:hover,:focus-visible,.is-selected),
+.new-home-preview .as-model-picker.home-ui-sort-menu .as-model-option:is(:hover,:focus-visible,.is-selected) { background: var(--home-control-bg); color: #fff; }
+.new-home-preview :is(#preview-project-menu,#preview-sort-menu,#preview-filter-menu,#dialog-example-category-menu) .as-model-option-copy strong,
+.new-home-preview .as-model-picker.home-ui-sort-menu .as-model-option-copy strong { font-size: 13px; font-weight: 400; }
+.new-home-preview :is(#preview-project-menu,#preview-sort-menu,#preview-filter-menu,#dialog-example-category-menu) .as-model-check,
+.new-home-preview .as-model-picker.home-ui-sort-menu .as-model-check { width: 16px; font-size: 0; color: #8ae0ea; }
+.new-home-preview :is(#preview-project-menu,#preview-sort-menu,#preview-filter-menu,#dialog-example-category-menu) .as-model-check:not(:empty)::before,
+.new-home-preview .as-model-picker.home-ui-sort-menu .as-model-check:not(:empty)::before { content: '●'; font-size: 10px; }
+
+.new-home-preview #preview-dialog .home-ui-dialog-field,
+.new-home-preview #preview-dialog .home-ui-dialog-select-trigger { height: var(--home-control-height); min-height: var(--home-control-height); border-radius: var(--home-control-radius); background: var(--home-control-bg); color: var(--home-component-text); font: inherit; }
+.new-home-preview #preview-dialog .home-ui-dialog-field:focus,
+.new-home-preview #preview-dialog .home-ui-dialog-select-trigger:focus-visible { outline: none; border-color: transparent; box-shadow: none; }
+.new-home-preview .home-ui-dialog #dialog-example-category-menu .as-model-option { min-height: 38px; padding: 7px 10px; border: 0; border-radius: 7px; background: #1b1b1d; color: #ddd; }
+.new-home-preview .home-ui-dialog #dialog-example-category-menu .as-model-option:is(:hover,:focus-visible,.is-selected) { border: 0; background: var(--home-control-bg); color: #fff; }
+.new-home-preview .home-ui-dialog #dialog-example-category-menu .as-model-option-copy strong { font-size: 13px; font-weight: 400; }
+.new-home-preview .home-ui-dialog #dialog-example-category-menu .as-model-check { width: 16px; font-size: 0; color: #8ae0ea; }
+.new-home-preview .home-ui-dialog #dialog-example-category-menu .as-model-check:not(:empty)::before { content: '●'; font-size: 10px; }
+
+/* Shared semantics; page layout and per-page variations remain in their page stylesheets. */
+.new-home-preview .home-ui-hero-title { font: 500 var(--home-font-hero)/1.2 var(--home-font-family); color: var(--home-text-primary); }
+.new-home-preview .home-ui-page-title { font: 500 var(--home-font-page)/1.4 var(--home-font-family); color: var(--home-text-primary); }
+.new-home-preview .home-ui-section-title { font: 500 var(--home-font-section)/1.4 var(--home-font-family); color: var(--home-text-primary); }
+.new-home-preview .home-ui-caption { font-size: var(--home-font-sm); color: var(--home-text-secondary); }
+.new-home-preview .home-ui-button.is-primary { background: var(--home-action-primary-bg); color: var(--home-action-primary-text); font-weight: 500; }
+.new-home-preview .home-ui-button.is-primary-accent { background: var(--home-action-accent-bg); color: var(--home-action-accent-text); font-weight: 500; }
+.new-home-preview .home-ui-button.is-secondary { background: var(--home-control-hover); color: var(--home-component-text); }
+.new-home-preview .home-ui-button.is-outline { border: 1px solid #ffffff33; background: #ffffff0d; color: var(--home-component-text); }
+.new-home-preview .home-ui-button.is-pill { border-radius: var(--home-radius-pill); }
+/* Page-level actions follow the same 8px corner as dialog buttons; filters, tabs and icon-only controls retain their own shapes. */
+.new-home-preview :is(.main-content,.auto-movie-content) .create-button,
+.new-home-preview .promotion button,
+.new-home-preview .my-projects-actions .my-projects-create,
+.new-home-preview .my-projects-empty .my-projects-create,
+.new-home-preview .tm-unavailable-actions .au-button { border-radius: var(--home-button-radius); }
+.new-home-preview :is(.main-content,.auto-movie-content) .create-button,
+.new-home-preview .promotion button,
+.new-home-preview .my-projects-actions .my-projects-create,
+.new-home-preview .my-projects-empty .my-projects-create,
+.new-home-preview .tm-unavailable-actions .au-button:not(.is-secondary) { background: var(--home-action-primary-bg); color: var(--home-action-primary-text); }
+.new-home-preview .tm-unavailable-actions .au-button.is-secondary { background: var(--home-control-hover); color: var(--home-component-text); }
+.new-home-preview .home-ui-button:not(:disabled):hover { filter: brightness(1.1); }
+.new-home-preview .home-ui-search { display: flex; align-items: center; gap: 8px; min-height: var(--home-control-height); padding: 0 12px; border: 1px solid transparent; border-radius: var(--home-control-radius); background: var(--home-control-bg); }
+.new-home-preview .home-ui-search:focus-within { border-color: transparent; }
+.new-home-preview .auto-filter select:focus-visible { outline: 2px solid var(--home-control-focus); outline-offset: 2px; }
+.new-home-preview .home-ui-search-icon { display: block; flex: none; width: 16px; height: 16px; object-fit: contain; }
+.new-home-preview .home-ui-search input { min-width: 0; width: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--home-component-text); font: 400 var(--home-font-body)/1.6 var(--home-font-family); }
+.new-home-preview :is(.home-ui-field,.home-ui-search input)::placeholder { color: #757575; font: inherit; opacity: 1; }
+.new-home-preview .home-ui-tab { border: 0; background: transparent; color: var(--home-text-muted); cursor: pointer; font: inherit; }
+.new-home-preview .home-ui-tab.is-mode { min-height: 40px; padding: 0 24px; border-radius: var(--home-button-radius); font-size: var(--home-font-body); }
+.new-home-preview :is(.main-content,.tab-examples) .mode-tabs { border-radius: calc(var(--home-button-radius) + 4px); }
+.new-home-preview :is(.main-content,.tab-examples) .mode-tabs button { border-radius: var(--home-button-radius); }
+.new-home-preview .tab-examples .mode-tabs { position: relative; isolation: isolate; display: inline-flex; width: max-content; padding: 4px; background: var(--home-panel-bg); }
+.new-home-preview .tab-examples .mode-tabs::before { content: ''; position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 2); border-radius: var(--home-button-radius); background: var(--home-accent); transition: transform .32s cubic-bezier(.22,1,.36,1); }
+.new-home-preview .tab-examples .mode-tabs[data-mode="canvas"]::before { transform: translateX(100%); }
+.new-home-preview .tab-examples .mode-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 144px; height: 40px; padding: 0; font-weight: 500; }
+.new-home-preview .home-ui-tab.is-mode[aria-selected="true"] { background: var(--home-accent); color: var(--home-accent-ink); }
+.new-home-preview .tab-examples .mode-tabs button[aria-selected="true"] { background: transparent; }
+.new-home-preview .home-ui-tab.is-sort { min-height: 40px; padding: 0 16px; border-radius: var(--home-button-radius); font-size: var(--home-font-body); }
+.new-home-preview :is(.main-content,.tab-examples) .sort-tabs { display: inline-flex; width: max-content; padding: 4px; border-radius: calc(var(--home-button-radius) + 4px); background: #101010; }
+.new-home-preview :is(.main-content,.tab-examples) .sort-tabs button { width: 80px; height: 40px; padding: 0; border-radius: var(--home-button-radius); color: var(--home-text-muted); font: 400 var(--home-font-body)/1.6 var(--home-font-family); }
+.new-home-preview :is(.main-content,.tab-examples) .sort-tabs button[aria-pressed="true"] { background: var(--home-control-bg); color: var(--home-text-primary); }
+@media (max-width: 700px) {
+  .new-home-preview .main-content .sort-tabs button { width: 54px; height: 32px; font-size: 12px; }
+}
+.new-home-preview .home-ui-tab.is-sort[aria-pressed="true"] { background: var(--home-control-bg); color: var(--home-text-primary); }
+.new-home-preview .home-ui-tab.is-category { padding: 8px 0; border-bottom: 1px solid transparent; font-size: var(--home-font-tab); }
+.new-home-preview .team-library-tabs .home-ui-tab.is-category { font-size: var(--home-font-tab); }
+.new-home-preview .team-library-tabs .home-ui-tab.is-category[aria-pressed="true"] { border-bottom-color: var(--home-accent); color: var(--home-text-primary); }
+.new-home-preview .home-ui-tab.is-category[aria-pressed="true"] { border-bottom-color: var(--home-accent); color: var(--home-text-primary); }
+.new-home-preview .home-ui-nav-item { display: flex; align-items: center; min-height: 40px; padding: 10px 12px; border-radius: 8px; color: #fffc; font-size: var(--home-font-sm); }
+.new-home-preview .home-ui-nav-item:is(:hover,.active) { background: #202020; color: #fff; }
+.new-home-preview .home-ui-card { overflow: hidden; min-width: 0; border: 1px solid #ffffff14; border-radius: var(--home-radius-card); background: var(--home-panel-bg); }
+.new-home-preview .home-ui-card.is-feature { border-radius: var(--home-radius-feature-card); }
+.new-home-preview .home-ui-menu-item { display: block; width: 100%; border: 0; border-radius: 8px; background: transparent; color: var(--home-component-text); text-align: left; }
+.new-home-preview .home-ui-menu-item:hover { background: var(--home-menu-hover); }
+
+/* Existing implementations: record their shared color and sizing values without changing page layout. */
+.new-home-preview .nav-item { font-size: var(--home-font-sm); }
+.new-home-preview .mode-tabs button, .new-home-preview .sort-tabs button { font-size: var(--home-font-body); }
+.new-home-preview .team-asset-menu button:hover, .new-home-preview .my-project-menu button:hover { background: var(--home-menu-hover); }
+@media (max-width: 700px) {
+  .new-home-preview .home-ui-hero-title { font-size: 26px; }
+  .new-home-preview .home-ui-nav-item { min-height: 44px; }
+}

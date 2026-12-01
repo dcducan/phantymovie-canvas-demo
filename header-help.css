@@ -1,0 +1,16 @@
+/* The surface, typography, icons and hover states come from .avatar-panel. */
+.header-help-menu[hidden] { display: none !important; }
+.header-help-menu.avatar-panel { z-index: 50002; width: 240px; }
+/* The new-home account layer has a later shared 320px rule; keep help menus narrow. */
+.new-home-preview .header-help-menu.avatar-panel { width: 240px; }
+.header-help-menu.avatar-panel .avatar-links { padding-top: 0; border-top: 0; }
+.header-help-menu.avatar-panel .avatar-links button { width: 100%; text-align: left; }
+.header-help-menu .avatar-links :is(img, svg) { width: 20px; height: 20px; flex: none; }
+.header-help-menu .avatar-links img { filter: brightness(0) invert(1); opacity: .8; }
+.header-help-menu .avatar-links svg { color: #fff; opacity: .8; }
+.header-help-menu .avatar-links button:is(:hover, :focus-visible) img { opacity: 1; }
+.header-help-menu .avatar-links button:is(:hover, :focus-visible) svg { opacity: 1; }
+.header-help-menu .header-help-progress { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.header-help-menu .header-help-status { flex: none; width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(var(--accent, #69e3ec) var(--tour-progress, 0%), #ffffff20 0); border: 1px solid #ffffff25; }
+.header-help-menu .header-help-status.is-complete { position: relative; background: var(--accent, #69e3ec); border: 0; }
+.header-help-status.is-complete::after { content: ""; position: absolute; left: 5px; top: 3px; width: 5px; height: 8px; border: solid #202122; border-width: 0 2px 2px 0; transform: rotate(45deg); }

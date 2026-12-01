@@ -46,7 +46,7 @@
 
 | 用途 | 变量 | 当前值 |
 | --- | --- | --- |
-| 页面 / 卡片 / 输入框 | `--au-page` / `--au-surface` / `--au-field` | `#111111` / `#1B1B1B` / `#262626` |
+| 页面 / 卡片 / 输入框 | `--au-page` / `--au-surface` / `--au-field` | `#050505` / `#1B1B1B` / `#262626` |
 | 弹窗 / 下拉菜单 / 选项 | `--au-dialog` / `--au-menu` / `--au-option` | `#222222` / `#202122` / `#2E3031` |
 | 正文 / 辅助 / 弱化 | `--au-text` / `--au-secondary` / `--au-muted` | `#EDEDED` / `#A0A0A0` / `#858585` |
 | 主操作 / 文字 | `--au-accent` / `--au-ink` | `#F2F2F2` / `#171717` |
@@ -69,6 +69,10 @@
 - 团队信息在团队管理中修改，不再出现在账号设置里。
 
 ## 交互及可访问性
+
+顶部帮助菜单入口使用 `assets/new-home/circle-question-mark.svg`；产品手册使用 `book-open-text.svg`，联系我们与首页左下角复用 `support.svg`。两个同名标准图标来源为 Lucide（原附件路径无法读取），保留源码署名。
+
+顶部帮助菜单由 `header-help.js` / `header-help.css` 组合 `.avatar-panel` 与 `.avatar-links`，直接使用头像菜单的表面和菜单行规则。`header-help.css` 将全部页面的帮助菜单单独设为 240px，并统一三个入口图标的 20px 大小与颜色透明度；进度环及完成态使用当前页面的 `--accent`，不修改头像菜单宽度；`new-home-account.css` 的首页头像定位外观兼容同页帮助菜单。`WorkspaceOnboarding.getState()` 返回当前场景、已完成数和实际总步数，`start()` 重播现有引导；进度保存在对应引导版本的 `-progress` 本地键中。组件目录中的 2/6 与 6/6 为隔离演示状态，不写产品引导记录。
 
 `AccountUI.select()` 统一处理模型和筛选弹层。模型与筛选菜单均等于触发框宽度；模型简介悬停或键盘聚焦时显示。窗口边缘自动选择上下展开、约束高度并滚动。选中项使用灰底和勾选，无外边框。支持方向键、Home、End、Enter、Escape 和 Tab；关闭后合理恢复焦点。页面重绘、滚动越界及路由切换会关闭旧弹层。
 

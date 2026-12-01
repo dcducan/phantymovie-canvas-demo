@@ -1,0 +1,212 @@
+/* Both modes share the same project shell and sidebar geometry. */
+body.project-home-active {
+  --project-header-height: 64px;
+  --project-sidebar-width: 200px;
+  --project-content-padding: 32px;
+}
+.project-home-active.project-sidebar-collapsed { --project-sidebar-width: 72px; }
+.project-home-active .page-shell { height: 100dvh; min-height: 0; background: #080808; }
+.project-home-active .topbar {
+  position: absolute;
+  z-index: 1000;
+  top: 0;
+  right: 0;
+  left: var(--project-sidebar-width);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 28px;
+  height: var(--project-header-height);
+  padding: 10px 24px;
+  border-bottom: 1px solid #ffffff0d;
+  background: #080808;
+  transition: left 240ms ease;
+}
+.project-home-active .topbar .topbar-brand-group { flex: none; min-width: 0; }
+.project-home-active .topbar .topbar-actions { flex: none; margin-left: auto; }
+.project-home-active .topbar .home-header-credits { display: flex; }
+.project-home-active .topbar .activity-link-button,
+.project-home-active .topbar .link-button { display: none; }
+.project-home-active .project-home-modes {
+  position: relative;
+  left: auto;
+  transform: none;
+  display: flex;
+  width: 100%;
+  max-width: none;
+  height: 40px;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #ffffff12;
+  border-radius: 9px;
+  background: #080808;
+}
+.project-home-active .project-home-modes::before { content: none; }
+.project-home-active .project-home-modes button {
+  position: relative;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: #94999d;
+  font-size: 12px;
+  font-weight: 500;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+.project-home-active .project-home-modes button:hover { color: #fff; background: #ffffff0d; }
+.project-home-active .project-home-modes button[aria-pressed="true"] { color: #fff; background: #303030; }
+.project-home-active .project-home-modes img { width: 15px; height: 15px; }
+.project-home-active .project-home-modes button[aria-pressed="false"] img { opacity: .6; }
+.project-home-active .topbar .project-home-modes { flex: none; width: auto; height: 40px; }
+.project-home-active .topbar .project-home-modes button { flex: none; min-width: 88px; }
+.project-home-active .topbar-tour-trigger { margin-right: 12px; }
+
+.project-home-active :is(.workflow-home-view, .content.canvas-list-mode) {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #080808;
+}
+.project-home-active .workflow-home-view { scroll-behavior: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .project-home-active :is(.workflow-sidebar, .canvas-list-sidebar, .topbar) { transition: none; }
+}
+.project-home-active .workflow-home-view.is-hidden,
+.project-home-active .content.is-hidden { display: none; }
+.project-home-active .workflow-home-view.is-model-chat-page { position: relative; inset: auto; }
+.project-home-active :is(.workflow-sidebar, .canvas-list-sidebar) {
+  position: relative;
+  flex: 0 0 var(--project-sidebar-width);
+  width: var(--project-sidebar-width);
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 12px 12px;
+  margin: 0;
+  overflow: hidden;
+  border-right: 1px solid #ffffff0d;
+  background: #101010;
+  transition: width 240ms ease, flex-basis 240ms ease;
+}
+.project-home-active .canvas-list-sidebar.is-visible { display: flex; flex-direction: column; }
+.project-home-active .workflow-sidebar { display: flex; flex-direction: column; }
+.project-home-active .project-sidebar-brand {
+  display: flex;
+  flex: 0 0 24px;
+  align-items: center;
+  gap: 5.75px;
+  height: 24px;
+  margin: 0 10px 24px;
+}
+.project-home-active .project-sidebar-brand img:first-child { width: 24px; height: 24px; }
+.project-home-active .project-sidebar-brand img:last-child { width: 111px; height: 17px; margin-top: 3.75px; }
+.project-home-active .project-sidebar-current-mode { display: none; }
+.project-home-active .topbar .topbar-brand-group { visibility: hidden; pointer-events: none; }
+.project-home-active :is(.workflow-project-head, .sidebar-project-head) {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0;
+  min-width: 0;
+  height: 54px;
+  padding: 0 12px;
+  text-align: left;
+  margin: 0 0 18px;
+  overflow: hidden;
+  border: 0;
+}
+.project-home-active .project-home-mode-slot { flex: 0 0 auto; min-width: 0; margin: 0 0 18px; }
+.project-home-active :is(.workflow-project-head, .sidebar-project-head) strong {
+  display: block;
+  overflow: hidden;
+  margin: 0 0 10px;
+  color: #eee;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-home-active :is(.workflow-project-tags, .sidebar-tags) { display: flex; flex-wrap: nowrap; gap: 6px; min-width: 0; overflow: hidden; }
+.project-home-active :is(.workflow-project-tags, .sidebar-tags) span { padding: 2px 6px; border: 0; border-radius: 4px; background: #ffffff0a; color: #9a9da0; font-size: 11px; line-height: 16px; white-space: nowrap; }
+.project-home-active :is(.workflow-nav, .sidebar-nav) { display: flex; flex: 0 1 auto; flex-direction: column; gap: 8px; min-height: 0; margin: 0; padding: 0; overflow-y: auto; }
+.project-home-active .sidebar-history-nav { position: static; flex: 0 0 40px; margin-top: auto; }
+.project-home-active :is(.workflow-nav-item, .sidebar-nav-item) { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; width: 100%; min-height: 40px; height: 40px; padding: 0 12px; border-radius: 8px; color: #fffc; font-size: 12px; line-height: 20px; }
+.project-home-active :is(.workflow-nav-item, .sidebar-nav-item).active { background: #202020; color: #fff; font-weight: 500; }
+.project-home-active :is(.workflow-nav-item, .sidebar-nav-item):hover { background: #202020; color: #fff; }
+.project-home-active .workflow-recycle-nav { position: static; flex: 0 0 40px; width: 100%; margin-top: auto; }
+.project-home-active :is(.workflow-recycle-nav, .sidebar-history-nav) { margin-bottom: 36px; }
+.project-home-active :is(.workflow-sidebar-toggle, .project-sidebar-toggle) { position: absolute; display: grid; place-items: center; right: 18px; bottom: 12px; width: 32px; height: 32px; padding: 0; border: 1px solid #ffffff12; border-radius: 8px; background: #ffffff06; color: #919699; }
+.project-home-active .project-sidebar-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.project-home-active.project-sidebar-collapsed .project-sidebar-toggle svg { transform: rotate(180deg); }
+
+.project-home-active .workflow-home-view > :is(.workflow-home-main, .workflow-quick-main, .workflow-placeholder-main, .workflow-recycle-main) {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding-top: var(--project-header-height);
+  overflow: auto;
+}
+.project-home-active .workflow-home-view.is-quick-page .workflow-quick-main { height: 100%; overflow-y: auto; }
+.project-home-active .workflow-home-view.is-quick-page .workflow-quick-page { padding: 0 var(--project-content-padding) 32px; }
+.project-home-active .workflow-home-view.is-quick-page .workflow-quick-progress { margin-left: calc(-1 * var(--project-content-padding)); margin-right: calc(-1 * var(--project-content-padding)); padding-left: var(--project-content-padding); padding-right: var(--project-content-padding); }
+.project-home-active .content.canvas-list-mode .content-main { height: 100%; min-width: 0; padding: calc(var(--project-header-height) + 24px) var(--project-content-padding) 32px; overflow: auto; }
+.project-home-active .content.canvas-list-mode .heading-row { min-height: 40px; margin-bottom: 24px; }
+.project-home-active .content.canvas-list-mode .toolbar { margin: 0; }
+.project-home-active :is(.workflow-studio-main, .workflow-quick-main, .workflow-placeholder-main, .workflow-analysis-page, .workflow-recycle-main, .content.canvas-list-mode .content-main) { background: #080808; }
+
+.project-home-active.project-sidebar-collapsed .project-sidebar-brand { justify-content: center; margin: 0 0 24px; }
+.project-home-active.project-sidebar-collapsed .project-sidebar-brand img:last-child { display: none; }
+.project-home-active.project-sidebar-collapsed :is(.workflow-project-head, .sidebar-project-head, .project-home-mode-slot) { display: none; }
+.project-home-active.project-sidebar-collapsed .project-sidebar-current-mode { display: grid; flex: 0 0 40px; place-items: center; width: 40px; height: 40px; margin: 0 auto 18px; border-radius: 8px; background: #202020; }
+.project-home-active .project-sidebar-current-mode img { width: 18px; height: 18px; }
+.project-home-active.project-sidebar-collapsed :is(.workflow-nav-item, .sidebar-nav-item) span,
+.project-home-active.project-sidebar-collapsed .model-chat-nav-badge { display: none; }
+.project-home-active.project-sidebar-collapsed :is(.workflow-nav-item, .sidebar-nav-item) { justify-content: center; gap: 0; padding: 0; }
+
+@media (max-width: 1100px) and (min-width: 901px) {
+  body.project-home-active:not(.project-sidebar-collapsed) { --project-sidebar-width: 176px; }
+}
+@media (max-width: 1100px) {
+  .project-home-active .topbar .brand-wordmark { display: none; }
+  .project-home-active .topbar .topbar-tour-trigger { width: 22px; margin-right: 4px; font-size: 0; gap: 0; justify-content: center; }
+  .project-home-active .topbar { gap: 16px; }
+}
+@media (max-width: 900px) {
+  body.project-home-active { --project-sidebar-width: 72px; --project-content-padding: 20px; }
+  .project-home-active .project-sidebar-brand { justify-content: center; margin: 0 0 24px; }
+  .project-home-active .project-sidebar-brand img:last-child { display: none; }
+  .project-home-active :is(.workflow-project-head, .sidebar-project-head, .project-home-mode-slot) { display: none; }
+  .project-home-active .project-sidebar-current-mode { display: grid; flex: 0 0 40px; place-items: center; width: 40px; height: 40px; margin: 0 auto 18px; border-radius: 8px; background: #202020; }
+  .project-home-active :is(.workflow-nav-item, .sidebar-nav-item) span,
+  .project-home-active .model-chat-nav-badge,
+  .project-home-active :is(.workflow-sidebar-toggle, .project-sidebar-toggle) { display: none; }
+  .project-home-active :is(.workflow-nav-item, .sidebar-nav-item) { justify-content: center; gap: 0; padding: 0; }
+}
+@media (max-width: 600px) {
+  body.project-home-active { --project-header-height: 112px; --project-sidebar-width: 64px; --project-content-padding: 16px; }
+  .project-home-active :is(.workflow-sidebar, .canvas-list-sidebar) { width: var(--project-sidebar-width); flex-basis: var(--project-sidebar-width); }
+  .project-home-active .topbar { flex-wrap: wrap; align-content: center; gap: 4px 12px; padding: 8px 16px; }
+  .project-home-active .topbar .topbar-brand-group { order: 0; }
+  .project-home-active .topbar .topbar-actions { order: 1; }
+  .project-home-active .topbar .project-home-modes { order: 2; width: 100%; height: 40px; }
+  .project-home-active .topbar .project-home-modes button { flex: none; min-width: 88px; }
+  .project-home-active :is(.workflow-nav, .sidebar-nav) { padding-left: 0; padding-right: 0; }
+  .project-home-active :is(.workflow-nav-item, .sidebar-nav-item) { justify-content: center; padding: 0; }
+  .project-home-active .workflow-recycle-nav { left: auto; right: auto; }
+  .project-home-active .content.canvas-list-mode .heading-row { margin-bottom: 16px; }
+  .project-home-active .content.canvas-list-mode .toolbar { gap: 8px; }
+}

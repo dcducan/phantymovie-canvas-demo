@@ -1,0 +1,48 @@
+.new-home-preview .team-asset-image.is-deposited { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.new-home-preview .team-asset-card.is-audio .team-asset-preview { background: #17191a; }
+.new-home-preview .team-audio-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+.new-home-preview #home-dialog #dialog-content > audio { display: block; width: 100%; margin: 20px 0 8px; color-scheme: dark; }
+.new-home-preview .team-library-filters { align-items: center; }
+.new-home-preview .home-ui-button.team-deposit-trigger { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; min-height: 40px; padding: 0 14px; border-radius: var(--home-button-radius); white-space: nowrap; font: 400 14px/1.5 var(--home-font-family); }
+.new-home-preview .team-deposit-trigger span { display: inline-grid; min-width: 18px; height: 18px; place-items: center; padding: 0 4px; border-radius: 9px; background: var(--home-action-accent-bg); color: var(--home-action-accent-text); font-size: 11px; }
+.new-home-preview .team-deposit-trigger span[hidden] { display: none; }
+.new-home-preview .team-deposit-dialog { --home-dialog-width: 760px; max-height: min(80dvh, 720px); padding: 24px; }
+.new-home-preview .team-deposit-detail { --home-dialog-width: 580px; max-height: calc(100dvh - 32px); padding: 24px; }
+.new-home-preview :is(.team-deposit-dialog,.team-deposit-detail)::backdrop { background: #000b; }
+.new-home-preview .team-deposit-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.new-home-preview .team-deposit-heading p { margin: 4px 0 0; }
+.new-home-preview .team-deposit-close { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border-radius: 6px; color: #aaa; font-size: 23px; line-height: 1; }
+.new-home-preview .team-deposit-close:hover { background: #ffffff12; color: #fff; }
+.new-home-preview .team-deposit-tabs { display: flex; gap: 24px; margin-top: 24px; border-bottom: 1px solid #ffffff1a; }
+.new-home-preview .team-deposit-tabs button { padding: 0 2px 12px; border-bottom: 2px solid transparent; color: #999; font-size: 14px; }
+.new-home-preview .team-deposit-tabs button[aria-pressed="true"] { border-color: var(--home-action-accent-bg); color: #fff; }
+.new-home-preview .team-deposit-tabs span { margin-left: 3px; font-size: 12px; }
+.new-home-preview .team-deposit-list { display: grid; gap: 10px; max-height: 52dvh; overflow-y: auto; padding-top: 16px; }
+.new-home-preview .team-deposit-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; padding: 14px 16px; border: 1px solid #ffffff1a; border-radius: 10px; background: #242527; }
+.new-home-preview .team-deposit-item-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.new-home-preview .team-deposit-item img { width: 56px; height: 56px; flex: none; border-radius: 8px; background: #171717; object-fit: cover; }
+.new-home-preview .team-deposit-item-copy { display: grid; gap: 4px; min-width: 0; }
+.new-home-preview .team-deposit-item-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.new-home-preview .team-deposit-item-copy strong { min-width: 0; overflow: hidden; color: #fff; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.new-home-preview .team-deposit-item-copy > span { color: #aaa; font-size: 12px; overflow-wrap: anywhere; }
+.new-home-preview .team-deposit-item-side { display: grid; justify-items: end; gap: 8px; flex: none; }
+.new-home-preview .team-deposit-status { flex: none; color: var(--home-action-accent-bg); font-size: 12px; white-space: nowrap; }
+.new-home-preview .team-deposit-status.is-rejected { color: #f0a6a6; }
+.new-home-preview .team-deposit-status.is-approved { color: #a9dfb8; }
+.new-home-preview .team-deposit-item-side button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.new-home-preview .team-deposit-empty { padding: 50px 12px; color: #999; text-align: center; }
+.new-home-preview .team-deposit-detail-body { display: grid; gap: 18px; margin-top: 22px; }
+.new-home-preview .team-deposit-cover { width: 100%; max-height: 280px; border-radius: 10px; background: #171717; object-fit: contain; }
+.new-home-preview .team-deposit-info { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px 12px; margin: 0; font-size: 14px; }
+.new-home-preview .team-deposit-info dt { color: #999; }
+.new-home-preview .team-deposit-info dd { min-width: 0; margin: 0; color: #eee; overflow-wrap: anywhere; }
+.new-home-preview .team-deposit-detail .dialog-footer { margin-top: 24px; }
+@media (max-width: 700px) {
+  .new-home-preview .team-library-filters { flex-wrap: wrap; }
+  .new-home-preview .team-deposit-trigger { padding: 0 10px; }
+  .new-home-preview .team-deposit-dialog, .new-home-preview .team-deposit-detail { padding: 18px; }
+  .new-home-preview .team-deposit-item { align-items: flex-start; gap: 8px; padding: 12px; }
+  .new-home-preview .team-deposit-item-main { gap: 8px; }
+  .new-home-preview .team-deposit-item img { width: 44px; height: 44px; }
+  .new-home-preview .team-deposit-item-side { gap: 6px; }
+}

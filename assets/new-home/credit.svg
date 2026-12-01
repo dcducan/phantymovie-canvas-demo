@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="&#233;&#151;&#170;&#231;&#148;&#181;_lightning 1">
+<g id="Vector">
+<use xlink:href="#stroke0_0_88" fill="white"/>
+<use xlink:href="#stroke0_0_88" fill="url(#paint0_linear_0_88)"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_88" x1="7.06663" y1="5.03333" x2="14.8913" y2="18.4819" gradientUnits="userSpaceOnUse">
+<stop stop-color="#00E6EF"/>
+<stop offset="1" stop-color="#7EF1FF"/>
+</linearGradient>
+<path id="stroke0_0_88" d="M6.19291 1.968C6.27922 1.80324 6.44984 1.7 6.63583 1.7H11.3046C11.7218 1.7 11.9555 2.18085 11.6977 2.50891L9.3022 5.55776C9.04443 5.88582 9.27814 6.36667 9.69536 6.36667H12.5246C12.9605 6.36667 13.1877 6.88552 12.892 7.20581L7.02857 13.5579C6.67518 13.9407 6.04504 13.5954 6.17763 13.0915L7.16823 9.32725C7.25166 9.0102 7.01253 8.7 6.68469 8.7H3.49297C3.11715 8.7 2.87567 8.30091 3.05006 7.968L6.19291 1.968Z"/>
+</defs>
+</svg>

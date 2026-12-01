@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>登录 · PhanthyMovie</title>
+  <link rel="stylesheet" href="./login.css?v=neutral-fields-2" />
+  <script src="./demo-auth.js?v=demo-auth-2" defer></script>
+  <script src="./login.js" defer></script>
+</head>
+<body>
+  <main class="login-layout">
+    <section class="login-visual" aria-label="PhanthyMovie 创作视觉">
+      <a class="login-brand" href="./new-home.html#/home" aria-label="PhanthyMovie 首页"><img src="./assets/CodeBuddyAssets/1_5793/1.svg" alt="" /><img src="./assets/CodeBuddyAssets/1_5793/2.svg" alt="PhanthyMovie" /></a>
+      <img class="login-art" src="./assets/CodeBuddyAssets/1_5793/3.png" alt="" />
+    </section>
+    <section class="login-panel" aria-labelledby="login-heading">
+      <div class="login-content">
+        <header class="login-intro">
+          <h1 id="login-heading"><img src="./assets/CodeBuddyAssets/1_5793/4.png" alt="PhanthyMovie" /></h1>
+          <p>以 AI 造光影，让每一份故事都拥有画面</p>
+        </header>
+        <div class="login-tabs" role="tablist" aria-label="登录方式">
+          <button type="button" role="tab" id="login-phone-tab" aria-selected="true" aria-controls="login-phone-form">手机号登录</button>
+          <button type="button" role="tab" id="login-account-tab" aria-selected="false" aria-controls="login-account-form" tabindex="-1">账号密码登录</button>
+        </div>
+        <form id="login-phone-form" class="login-form" role="tabpanel" aria-labelledby="login-phone-tab" novalidate>
+          <label for="login-phone">手机号</label>
+          <div class="login-input-wrap"><span>+86</span><input id="login-phone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="请输入手机号" /></div>
+          <label for="login-code">验证码</label>
+          <div class="login-input-wrap"><input id="login-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="请输入验证码" /><button type="button" id="login-get-code">获取验证码</button></div>
+          <label for="login-invite">邀请码（选填，填写可享专属福利）</label>
+          <div class="login-input-wrap"><input id="login-invite" type="text" placeholder="有邀请码可填，享受专属福利" /></div>
+        </form>
+        <form id="login-account-form" class="login-form" role="tabpanel" aria-labelledby="login-account-tab" novalidate hidden>
+          <label for="login-username">账号</label>
+          <div class="login-input-wrap"><input id="login-username" type="text" autocomplete="username" placeholder="请输入账号" /></div>
+          <label for="login-password">密码</label>
+          <div class="login-input-wrap"><input id="login-password" type="password" autocomplete="current-password" placeholder="请输入密码" /></div>
+          <p class="login-demo-hint">体验账号：testdc / testdc</p>
+        </form>
+        <div class="login-bottom">
+          <p class="login-terms">登录即表示同意平台 <span>《服务条款》</span> 和 <span>《隐私政策》</span></p>
+          <p class="login-error" id="login-error" role="alert" hidden></p>
+          <button class="login-submit" id="login-submit" type="button">登录/注册</button>
+          <p class="login-register">新用户首次登录将自动注册</p>
+        </div>
+      </div>
+      <footer class="login-copyright">© 2026-现在 Phanthy.com 版权所有<br />备案信息以正式上线页面为准</footer>
+    </section>
+  </main>
+</body>
+</html>

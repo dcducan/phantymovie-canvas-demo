@@ -41,7 +41,7 @@
   panel.setAttribute('aria-label', '通知');
   panel.innerHTML = `<header class="notice-center-header"><h2>通知 <span class="notice-unread-count"></span></h2></header><div class="notice-center-list"></div>`;
   const overlay = document.createElement('div'); overlay.className = 'notice-detail-overlay'; overlay.hidden = true;
-  overlay.innerHTML = `<section class="notice-detail notice-inbox" role="dialog" aria-modal="true" aria-labelledby="notice-inbox-title">
+  overlay.innerHTML = `<section class="notice-detail notice-inbox home-ui-notice-dialog" role="dialog" aria-modal="true" aria-labelledby="notice-inbox-title">
     <header class="notice-inbox-header"><h2 id="notice-inbox-title">通知中心</h2><button type="button" class="notice-detail-close"></button></header>
     <div class="notice-inbox-layout"><aside class="notice-inbox-sidebar" aria-label="通知列表">
       <div class="notice-inbox-toolbar"><span>全部通知 <small class="notice-inbox-count"></small></span><div class="notice-header-actions"><button type="button" class="notice-manage">多选</button></div></div>
@@ -150,8 +150,9 @@
     const link = overlay.querySelector('.notice-detail-link');
     let destination = null;
     try {
-      const url = new URL(item.link, location.href);
-      if (item.link && ['http:', 'https:'].includes(url.protocol)) destination = url.href;
+      const target = item.link === '#/projects' && location.pathname.endsWith('/new-home.html') ? './index.html?from=new-home#/projects' : item.link;
+      const url = new URL(target, location.href);
+      if (target && ['http:', 'https:'].includes(url.protocol)) destination = url.href;
     } catch {}
     link.hidden = !destination;
     if (destination) link.href = destination;

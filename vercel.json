@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/new-home.html",
+      "permanent": false
+    }
+  ]
+}

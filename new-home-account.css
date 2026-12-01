@@ -1,0 +1,10 @@
+.new-home-account-layer[hidden] { display: none; }
+.new-home-account-layer { position: fixed; inset: 0; z-index: 1800; pointer-events: none; }
+:is(.new-home-account-layer .avatar-panel, .new-home-preview .header-help-menu) { position: fixed; top: 64px; right: 16px; z-index: 1; display: flex; width: 320px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 80px); padding: 12px; border: 1px solid #ffffff1a; border-radius: 16px; background: #1b1b1d; box-shadow: 0 16px 48px #0009; pointer-events: auto; }
+.new-home-account-layer .avatar-panel :is(.avatar-links, .avatar-logout) button { width: 100%; text-align: left; }
+.new-home-account-layer .avatar-panel :is(.avatar-links, .avatar-logout) button[hidden] { display: none; }
+.new-home-account-layer .avatar-panel .avatar-profile > div { display: flex; flex-direction: column; gap: 4px; }
+.new-home-account-layer .avatar-panel .avatar-profile .avatar-name-row { flex-direction: row; }
+.new-home-account-layer .avatar-panel .avatar-balance-card > div { display: flex; }
+.new-home-account-layer .avatar-panel .avatar-balance-card > div[hidden] { display: none; }
+@media (max-width: 700px) { :is(.new-home-account-layer .avatar-panel, .new-home-preview .header-help-menu) { top: 58px; right: 12px; } }

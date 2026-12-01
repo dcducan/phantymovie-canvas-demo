@@ -1,0 +1,61 @@
+/* Role-specific layout; dialog surfaces and controls come from home-components.css. */
+.new-home-preview .character-preview-dialog.home-ui-dialog { --home-dialog-width: 980px; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.character-preview-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.character-preview-image { display: grid; place-items: center; height: min(48dvh, 440px); min-height: min(220px, 32dvh); overflow: hidden; border-radius: 10px; background: #111; }
+.character-preview-image img { display: block; width: 100%; height: 100%; max-height: 100%; object-fit: contain; }
+.character-preview-voice { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 18px; border-radius: 12px; background: var(--home-dialog-field-bg); }
+.character-preview-voice h3 { margin: 0 0 2px; color: var(--home-dialog-caption-color); font-size: 12px; font-weight: 500; }
+.character-preview-voice-row { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.character-preview-voice-value { display: block; min-width: 0; flex: 0 1 auto; color: var(--home-dialog-title-color); font-size: 16px; font-weight: 500; line-height: 24px; overflow-wrap: anywhere; }
+.character-preview-voice-actions { display: flex; width: 100%; align-items: center; gap: 8px; }
+.character-preview-voice-actions button { flex: 1; min-width: 0; white-space: nowrap; }
+.character-preview-voice-row audio { flex: 1; min-width: 0; }
+.character-preview-voice-row audio[hidden] { display: none; }
+.character-preview-dialog audio, #character-voice-dialog audio { display: block; width: 100%; height: 40px; color-scheme: dark; }
+#character-preview-voice-error { margin: 0; }
+.team-asset-preview .team-asset-image.is-character { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+:is(#character-voice-dialog, #character-voice-delete-dialog) { padding: var(--home-dialog-padding); max-height: calc(100dvh - 32px); }
+#character-voice-dialog { overflow: hidden; }
+.character-voice-shell { display: flex; flex-direction: column; max-height: calc(100dvh - 80px); }
+.character-voice-shell > .dialog-heading, .character-voice-shell > .dialog-footer { flex-shrink: 0; }
+.character-voice-body { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #555 transparent; }
+.character-voice-caption { margin: 0 0 16px; }
+.character-voice-notice { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 10px; background: var(--home-dialog-field-bg); margin-bottom: 20px; }
+.character-voice-notice > span { flex: none; color: #b8c8c6; }
+.new-home-preview .home-ui-dialog .character-voice-notice p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--home-dialog-caption-color); }
+.character-voice-tabs { display: flex; gap: 8px; margin: 0 0 20px; }
+.character-voice-tabs button { flex: 1; }
+#character-voice-preset-list { display: grid; gap: 10px; }
+.character-voice-row { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid transparent; border-radius: 10px; background: var(--home-dialog-field-bg); }
+.character-voice-row.is-selected { border-color: #dee5e266; background: #2b3231; }
+.character-voice-row-icon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; color: #c5cecb; background: #ffffff08; }
+.character-voice-row-icon svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.character-voice-row-copy { flex: 1; min-width: 0; }
+.character-voice-row-copy strong { display: block; font-size: 14px; font-weight: 500; color: var(--home-dialog-title-color); }
+.character-voice-row-copy small { display: block; margin-top: 3px; color: var(--home-dialog-caption-color); font-size: 12px; }
+.character-voice-row-actions { display: flex; gap: 8px; flex: none; }
+.new-home-preview .home-ui-dialog .character-voice-row-actions button { padding: 8px 12px; font-size: 13px; }
+.character-voice-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 144px; padding: 20px 12px; border: 1px dashed #555; border-radius: 10px; background: var(--home-dialog-field-bg); color: var(--home-dialog-body-color); }
+.character-voice-drop > span { color: #c8d6d2; font-size: 24px; }
+.character-voice-drop strong { font-size: 14px; font-weight: 500; }
+.character-voice-drop small { color: var(--home-dialog-caption-color); font-size: 12px; }
+.character-voice-drop:hover, .character-voice-drop.is-dragging { filter: none; border-color: var(--home-dialog-field-focus); background: var(--home-dialog-field-hover); }
+.character-voice-drop:focus-visible { outline: 1px solid var(--home-dialog-field-focus); outline-offset: 3px; }
+.character-voice-name-field { display: grid; gap: 8px; margin-top: 20px; }
+.character-voice-selected { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 12px; border-radius: 10px; background: var(--home-dialog-field-bg); }
+.character-voice-selected > div { flex: 1; min-width: 0; }
+.character-voice-selected strong { display: block; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
+.character-voice-selected small { display: block; margin-top: 4px; }
+.character-voice-file-remove { flex: 0 0 24px; width: 24px; height: 24px; color: #aaa; font-size: 20px; }
+#character-voice-error, #character-voice-delete-error { margin: 12px 0 0; }
+#character-voice-name[aria-invalid=true] { border-color: var(--home-dialog-error-color); }
+@media (max-width: 700px) {
+  .character-preview-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .character-preview-image { height: min(44dvh, 380px); }
+  .character-preview-voice-row { flex-wrap: wrap; }
+  .character-preview-voice-row audio:not([hidden]) { flex-basis: 100%; }
+  .character-voice-row { gap: 10px; flex-wrap: wrap; }
+  .character-voice-row-actions { margin-left: 42px; width: calc(100% - 42px); }
+  .character-voice-row-actions button { flex: 1; }
+  .character-voice-tabs .home-ui-tab.is-mode { padding: 0 12px; }
+}

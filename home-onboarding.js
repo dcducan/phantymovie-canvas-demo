@@ -2,7 +2,7 @@
 (() => {
   const home = document.getElementById("home-view");
   const createModal = document.getElementById("create-modal");
-  const modeModal = document.getElementById("project-mode-modal");
+  const modeSwitch = document.getElementById("project-home-modes");
   const startButton = home?.querySelector(".home-entry-start:not(:disabled)");
   if (!startButton || !window.driver?.js?.driver) return;
   const storageKey = "phanty-home-onboarding-v1";
@@ -22,8 +22,8 @@
     { element: "#project-name-input", title: "给项目起个名字", text: "填写项目名称，方便之后在项目管理中找到它。", next: "设置画面比例" },
     { element: "#ratio-section", title: "选择画面比例", text: "根据作品的展示方式，选择横屏、竖屏或正方形。", next: "选择视觉风格" },
     { element: "#style-section", title: "选择视觉风格", text: "选择适合这部作品的视觉风格，例如写实主义、动漫风格或电影感。", next: "准备创建" },
-    { element: "#confirm-create-trigger", title: "创建项目", text: "设置完成后，点击高亮的「创建项目」。接下来选择创作模式。", side: "top" },
-    { element: "#project-mode-modal .project-mode-grid", title: "选择你的创作模式", text: "根据你的创作需求，选择合适的模式开始创作。三种模式共享项目资产，后续可随时切换。", side: "bottom" },
+    { element: "#confirm-create-trigger", title: "创建项目", text: "设置完成后，点击高亮的「创建项目」，进入工作流首页。", side: "top" },
+    { element: "#project-home-modes", title: "切换项目模式", text: "项目默认打开工作流首页。在项目名称和标签下方切换「工作流 / 画布」，两种模式共享当前项目。", side: "bottom", next: "开始创作" },
   ];
   const tour = window.driver.js.driver({
     animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -47,7 +47,7 @@
       popover.closeButton.setAttribute("aria-label", "跳过引导");
     },
   });
-  const isOpen = modal => modal.classList.contains("is-open");
+  const isOpen = modal => Boolean(modal?.classList.contains("is-open"));
   const homeVisible = () => !home.classList.contains("is-hidden") && home.getClientRects().length > 0;
   function hide() { step = 0; tour.destroy(); }
   function finish(status) {
@@ -69,25 +69,24 @@
       side: item.side || "right", align: "center",
       showButtons: ["close", ...(next > 2 && next < 6 ? ["previous"] : []), ...(item.next ? ["next"] : [])],
       nextBtnText: item.next || "下一步", prevBtnText: "上一步",
-      onNextClick: () => show(next + 1), onPrevClick: () => show(next - 1),
+      onNextClick: () => next === 6 ? finish("seen") : show(next + 1), onPrevClick: () => show(next - 1),
       onCloseClick: () => finish("skipped"),
     }});
     replay.hidden = true;
   }
   function sync() {
     frame = 0;
-    replay.hidden = !homeVisible() || (active && step > 0) || isOpen(createModal) || isOpen(modeModal);
+    replay.hidden = !homeVisible() || (active && step > 0) || isOpen(createModal);
     if (!active) return;
-    if (step === 6 && !isOpen(modeModal)) { finish("seen"); return; }
-    const otherModal = [...document.querySelectorAll(".modal-backdrop.is-open")].some(el => el !== createModal && el !== modeModal && el.getClientRects().length > 0);
+    if (step === 6 && modeSwitch?.hidden) { finish("seen"); return; }
+    const otherModal = [...document.querySelectorAll(".modal-backdrop.is-open")].some(el => el !== createModal && el.getClientRects().length > 0);
     if (otherModal) { hide(); return; }
-    if (isOpen(modeModal) && step >= 2) { show(6); return; }
+    if (modeSwitch && !modeSwitch.hidden && step >= 2) { show(6); return; }
     if (!homeVisible()) { hide(); return; }
     if (isOpen(createModal) && document.getElementById("create-title").textContent === "创建新项目") {
       if (step < 2 || step > 5) show(2);
       return;
     }
-    if (isOpen(modeModal)) { hide(); return; }
     show(1);
   }
   function schedule() { if (!frame) frame = requestAnimationFrame(sync); }

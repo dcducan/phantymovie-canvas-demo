@@ -1,5 +1,6 @@
 const DEFAULT_TIMESTAMP = "2016年01月01日 12:30:23";
 const DEFAULT_COVER = "./assets/images/default-cover.jpg";
+const DEFAULT_CANVAS_COVER = "./assets/default-covers/frosted-v1/canvas-default.png";
 const EXISTING_VIDEO_PLACEHOLDER = "__existing_video__";
 const VIDEO_STATUS = {
   pending: "待审核",
@@ -231,6 +232,9 @@ const workflowUploadTargetConfig = (target = "keyframe") => {
   const configs = {
     keyframe: { type: "image", title: "上传关键帧", usage: "用于当前场景关键帧", multiple: true },
     "keyframe-reference": { type: "image", title: "上传参考图", usage: "用于关键帧生成参考", multiple: true },
+    "video-slot-first": { type: "image", title: "上传首帧", usage: "用于视频首帧", multiple: false },
+    "video-slot-last": { type: "image", title: "上传尾帧", usage: "用于视频尾帧", multiple: false },
+    "video-slot-source": { type: "video", title: "上传目标视频", usage: "用于视频编辑或延长", multiple: false },
     "video-image": { type: "image", title: "上传参考图", usage: "用于视频生成参考图", multiple: false },
     "video-video": { type: "video", title: "上传参考视频", usage: "用于视频生成参考视频", multiple: false },
     "video-audio": { type: "audio", title: "上传参考音频", usage: "用于视频生成参考音频", multiple: false },
@@ -349,6 +353,7 @@ const styleSeed = [
   { id: "cyberpunk", name: "赛博朋克", image: "./assets/images/style-cyberpunk.jpg" },
   { id: "cinematic", name: "电影感", image: "./assets/images/style-cinematic.jpg" },
   { id: "three-d", name: "3D风格", image: "./assets/images/style-3d.jpg" },
+  { id: "unspecified", name: "不预设", image: "./assets/style-previews/v3/unspecified.png" },
 ];
 
 const videoSeed = [
@@ -646,6 +651,7 @@ const createVideoNode = ({
   audioEnabled = true,
   cost = "788",
   balance = "10002377",
+  previewImage = "./assets/images/canvas-character.jpg",
   type = "video",
 } = {}) => ({
   id: id || `v${Date.now()}${Math.floor(Math.random() * 1000)}`,
@@ -662,6 +668,7 @@ const createVideoNode = ({
   audioEnabled,
   cost,
   balance,
+  previewImage: previewImage && previewImage !== "undefined" ? previewImage : "./assets/images/canvas-character.jpg",
 });
 
 const officialCanvasTemplates = [
@@ -782,7 +789,7 @@ const normalizeProject = (project) => {
 const loadProjectsState = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(PROJECTS_STATE_KEY) || "null");
-    if (Array.isArray(saved) && saved.length) {
+    if (Array.isArray(saved)) {
       return saved.map(normalizeProject);
     }
   } catch {}
@@ -792,6 +799,15 @@ const loadProjectsState = () => {
 const saveProjectsState = () => {
   localStorage.setItem(PROJECTS_STATE_KEY, JSON.stringify(state.projects));
 };
+
+const movieAgentProjectAssetsKey = "phanty-movie-project-assets-v1";
+const readMovieAgentProjectAssets = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(movieAgentProjectAssetsKey) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch { return []; }
+};
+const saveMovieAgentProjectAssets = (assets) => localStorage.setItem(movieAgentProjectAssetsKey, JSON.stringify(assets));
 
 const defaultVideoStatus = (video, index = 0) => {
   if (video.status) return video.status;
@@ -991,6 +1007,7 @@ const state = {
   workflowStage: "keyframe",
   workflowStudioPanels: { script: true, shot: true },
   workflowPage: "quick",
+  projectSidebarCollapsed: false,
   workflowModelChats: [
     { id: "model-chat-1", title: "新对话", time: "今天", createdAt: new Date().toISOString(), pinned: false, model: "sd2.0", type: "video", messages: [] },
   ],
@@ -1021,6 +1038,7 @@ const state = {
   workflowModelChatMentionAnchor: null,
   workflowModelChatSystemAssetsOpen: false,
   workflowModelChatSystemAssetSource: "project",
+  workflowModelChatSystemAssetProjectId: "",
   workflowModelChatSystemAssetCategory: "角色",
   workflowModelChatSystemAssetSelections: [],
   workflowModelChatSystemAssetMultiSelect: false,
@@ -1071,6 +1089,7 @@ const state = {
   workflowVideoPromptMention: null,
   workflowVideoReferences: { images: [], videos: [], audios: [] },
   workflowVideoExcludedReferenceKeys: [],
+  workflowVideoSlots: { first: null, last: null, source: null },
   workflowMediaPreview: null,
   workflowVideoSettings: {
     mode: "全能参考",
@@ -1131,7 +1150,6 @@ const state = {
   workflowEpisodeIndex: 0,
   workflowSceneIndex: 0,
   workflowShotIndex: 1,
-  projectModeTargetId: null,
   creatorVideoMenuId: null,
   creatorCoverTargetId: null,
   creatorVideoDeleteTargetId: null,
@@ -1215,13 +1233,11 @@ const pageTitle = document.getElementById("page-title");
 const pageSubtitle = document.getElementById("page-subtitle");
 const backTrigger = document.getElementById("back-trigger");
 const sidebar = document.getElementById("canvas-list-sidebar");
-const sidebarBackTrigger = document.getElementById("sidebar-back-trigger");
 const canvasHistoryNavTrigger = document.getElementById("canvas-history-nav-trigger");
 const sidebarProjectName = document.getElementById("sidebar-project-name");
 const sidebarRatioTag = document.getElementById("sidebar-ratio-tag");
 const sidebarStyleTag = document.getElementById("sidebar-style-tag");
-const workflowBackTrigger = document.getElementById("workflow-back-trigger");
-const workflowModeSwitchTrigger = document.getElementById("workflow-mode-switch-trigger");
+const projectHomeModes = document.getElementById("project-home-modes");
 const workflowProjectName = document.getElementById("workflow-project-name");
 const workflowRatioTag = document.getElementById("workflow-ratio-tag");
 const workflowStyleTag = document.getElementById("workflow-style-tag");
@@ -1242,7 +1258,6 @@ const avatarTrigger = document.getElementById("avatar-trigger");
 const avatarPanel = document.getElementById("avatar-panel");
 const createModal = document.getElementById("create-modal");
 const deleteModal = document.getElementById("delete-modal");
-const projectModeModal = document.getElementById("project-mode-modal");
 const limitedActivityModal = document.getElementById("limited-activity-modal");
 const limitedActivityTrigger = document.getElementById("limited-activity-trigger");
 const activityRechargeTrigger = document.getElementById("activity-recharge-trigger");
@@ -1716,6 +1731,8 @@ const renderWorkflowVideoResults = (episode, scene, episodeIndex, sceneIndex) =>
           </div>
           <dl class="workflow-video-param-list${video.detailOpen ? " is-open" : ""}">
             <div><dt>生成模式</dt><dd>${escapeHtml(video.mode || "全能参考")}</dd></div>
+            ${video.mode === "视频延长" ? `<div><dt>延长方向</dt><dd>${escapeHtml(video.direction || "向后延长")}</dd></div>` : ""}
+            ${Object.entries(video.slots || {}).filter(([role, item]) => item && (video.mode === "首尾帧" ? role !== "source" : ["视频编辑", "视频延长"].includes(video.mode) && role === "source")).map(([role, item]) => `<div><dt>${{first: "首帧", last: "尾帧", source: "目标视频"}[role]}</dt><dd>${escapeHtml(item.name)}</dd></div>`).join("")}
             <div><dt>模型</dt><dd>${escapeHtml(video.model || "phan movie Video 2.1")}</dd></div>
             <div><dt>比例</dt><dd>${escapeHtml(video.ratio || "16:9")}</dd></div>
             <div><dt>分辨率</dt><dd>${escapeHtml(video.resolution || "1080P")}</dd></div>
@@ -1754,7 +1771,7 @@ const renderWorkflowVideoGenerator = (episode, scene) => {
       <label class="workflow-video-field">
         <span>生成模式</span>
         <select data-workflow-video-param="mode">
-          ${["全能参考"].map((item) => workflowSelectOption(item, settings.mode)).join("")}
+          ${["全能参考", "视频延长", "视频编辑", "首尾帧"].map((item) => workflowSelectOption(item, settings.mode)).join("")}
         </select>
       </label>
       <label class="workflow-video-field">
@@ -1775,6 +1792,8 @@ const renderWorkflowVideoGenerator = (episode, scene) => {
         <div class="workflow-prompt-editor" contenteditable="true" data-workflow-video-prompt data-placeholder="输入视频生成提示词，输入 @ 可引用已添加的参考资源">${renderWorkflowPromptContent(workflowVideoDraftPromptValue(), promptReferences)}</div>
         <div class="workflow-prompt-mention-menu" data-workflow-prompt-mention-menu></div>
       </label>
+      ${settings.mode !== "全能参考" ? `<section class="workflow-video-reference-section workflow-slot-section"><header><strong>${settings.mode === "首尾帧" ? "首尾帧" : "目标视频"}</strong><span>${settings.mode === "首尾帧" ? "首帧必填，尾帧选填" : "选择需要处理的视频"}</span></header><div class="workflow-slot-list">${(settings.mode === "首尾帧" ? [["first", "首帧"], ["last", "尾帧"]] : [["source", "目标视频"]]).map(([role, label], index) => { const item = state.workflowVideoSlots[role]; return `${index ? `<button type="button" class="workflow-slot-swap" data-workflow-action="swap-video-slots" ${!state.workflowVideoSlots.first || !state.workflowVideoSlots.last ? "disabled" : ""} aria-label="交换首尾帧" title="交换首尾帧">⇄</button>` : ""}<div class="workflow-slot-item"><div class="workflow-slot-box">${item ? `<button type="button" class="workflow-reference-thumb workflow-slot-filled" data-workflow-action="upload-video-slot" data-role="${role}" aria-label="替换${label}" title="${escapeHtml(item.name)} · 点击替换"><img src="${escapeHtml(item.image)}" alt="" /><span>${label}</span><strong>${escapeHtml(item.name)}</strong><i>替换</i></button><button type="button" class="workflow-reference-remove" data-workflow-action="remove-video-slot" data-role="${role}" aria-label="移除${label}">✕</button>` : `<button type="button" class="workflow-reference-upload" data-workflow-action="upload-video-slot" data-role="${role}" aria-label="上传${label}"><span>＋</span><strong>上传${label}</strong></button>`}</div><small>${label}${role === "last" ? " · 选填" : " · 必填"}</small></div>`; }).join("")}</div></section>` : ""}
+      ${settings.mode === "视频延长" ? `<label class="workflow-video-field"><span>延长方向</span><select data-workflow-video-param="direction">${["向后延长", "向前延长"].map(item => workflowSelectOption(item, settings.direction || "向后延长")).join("")}</select></label>` : ""}
       <section class="workflow-video-reference-section">
         <header>
           <strong>参考图</strong>
@@ -2938,7 +2957,10 @@ const appendWorkflowKeyframeReference = (result) => {
 const completeWorkflowUpload = (actionButton) => {
   const target = state.workflowReferenceTarget || "keyframe";
   const result = workflowReferenceResult(actionButton);
-  if (target === "video-image") {
+  if (target.startsWith("video-slot-")) {
+    const role = target.slice(11);
+    state.workflowVideoSlots[role] = { name: result.name, image: result.image || "./assets/images/canvas-node-preview.png" };
+  } else if (target === "video-image") {
     state.workflowVideoReferences.images.push({
       label: result.name,
       image: result.image || "./assets/images/canvas-node-preview.png",
@@ -3727,6 +3749,17 @@ const readModelChatFile = file => new Promise(resolve => {
   media.src = item.url;
 });
 
+const movieAgentEmbed = document.documentElement.classList.contains("movie-agent-embed");
+
+const modelChatOutputSource = (kind, index) => {
+  const covers = kind === "video"
+    ? ["canvas-chase-sequence.jpg", "project-neon-tokyo.jpg"]
+    : ["canvas-character.jpg", "style-cinematic.jpg", "style-realistic.jpg"];
+  return `./assets/images/${covers[index % covers.length]}`;
+};
+
+const modelChatOutputs = (media) => Array.isArray(media) ? media : media ? [{ kind: media }] : [];
+
 const renderWorkflowModelChat = () => {
   if (!workflowModelChatContent) return;
   let chat = state.workflowModelChats.find((item) => item.id === state.workflowModelChatId);
@@ -3735,17 +3768,15 @@ const renderWorkflowModelChat = () => {
   const inputConfig = getModelChatInputConfig();
   const messages = chat?.messages || [];
   const mediaMarkup = (media) => {
-    const outputs = Array.isArray(media) ? media : media ? [{ kind: media }] : [];
+    const outputs = modelChatOutputs(media);
     if (!outputs.length) return "";
     return `<div class="model-chat-media-grid is-${outputs[0].kind}">${outputs.map((output, index) => {
       const kind = output.kind || output;
-      const source = kind === "video"
-        ? ["canvas-chase-sequence.jpg", "project-neon-tokyo.jpg"][index % 2]
-        : ["canvas-character.jpg", "style-cinematic.jpg", "style-realistic.jpg"][index % 3];
+      const source = modelChatOutputSource(kind, index);
       const media = kind === "video"
-        ? `<div class="model-chat-media is-video" role="button" tabindex="0" data-model-chat-action="preview-result" data-result-type="video" data-result-src="./assets/images/${source}" data-result-duration="00:05"><img src="./assets/images/${source}" alt="视频生成结果 ${index + 1}" /><button type="button">▶</button><span>00:05</span></div>`
-        : `<div class="model-chat-media" role="button" tabindex="0" data-model-chat-action="preview-result" data-result-type="image" data-result-src="./assets/images/${source}"><img src="./assets/images/${source}" alt="图片生成结果 ${index + 1}" /></div>`;
-      return `<div class="model-chat-result-card">${media}<div class="model-chat-media-actions"><button type="button" data-model-chat-action="download-result" data-result-src="./assets/images/${source}" data-result-type="${kind}">下载</button><button type="button" data-model-chat-action="save-result" data-result-src="./assets/images/${source}" data-result-type="${kind}">保存至</button><button type="button" data-model-chat-action="add-result-reference" data-result-src="./assets/images/${source}" data-result-type="${kind}" data-result-duration="${kind === "video" ? "00:05" : ""}">添加至参考</button></div></div>`;
+        ? `<div class="model-chat-media is-video" role="button" tabindex="0" data-model-chat-action="preview-result" data-result-type="video" data-result-src="${source}" data-result-duration="00:05"><img src="${source}" alt="视频生成结果 ${index + 1}" /><button type="button">▶</button><span>00:05</span></div>`
+        : `<div class="model-chat-media" role="button" tabindex="0" data-model-chat-action="preview-result" data-result-type="image" data-result-src="${source}"><img src="${source}" alt="图片生成结果 ${index + 1}" /></div>`;
+      return `<div class="model-chat-result-card">${media}<div class="model-chat-media-actions"><button type="button" data-model-chat-action="download-result" data-result-src="${source}" data-result-type="${kind}">下载</button><button type="button" data-model-chat-action="save-result" data-result-src="${source}" data-result-type="${kind}">保存至</button><button type="button" data-model-chat-action="add-result-reference" data-result-src="${source}" data-result-type="${kind}" data-result-duration="${kind === "video" ? "00:05" : ""}">添加至参考</button></div></div>`;
     }).join("")}</div>`;
   };
   const typeLabel = { video: "视频生成", image: "图片生成", text: "文本创作" }[type];
@@ -3860,11 +3891,15 @@ const renderWorkflowModelChat = () => {
   const systemCategory = systemCategories.includes(state.workflowModelChatSystemAssetCategory) ? state.workflowModelChatSystemAssetCategory : systemCategories[0];
   state.workflowModelChatSystemAssetCategory = systemCategory;
   const systemKinds = (workflowReferenceCategoryTypes[systemSourceKey]?.[systemCategory] || []).filter(kind => uploadTypes.includes(kind));
-  const systemAssets = Array.from({ length: systemKinds.length ? 8 : 0 }, (_, index) => {
-    const kind = systemKinds[index % systemKinds.length];
-    return { index, type: kind, name: workflowReferenceAssetName(systemSourceKey, systemCategory, index).replace(/^项目/, systemSource === "team" ? "团队" : "项目"), image: workflowReferenceVisual(kind, index) };
-  });
-  const systemAssetsModal = state.workflowModelChatSystemAssetsOpen ? `<div class="workflow-reference-modal model-chat-system-assets"><button class="workflow-generate-backdrop" type="button" data-model-chat-action="close-system-assets" aria-label="关闭系统素材"></button><section class="workflow-reference-dialog" role="dialog" aria-modal="true"><header><div><strong>上传</strong></div><button type="button" data-model-chat-action="close-system-assets" aria-label="关闭">✕</button></header><main><nav class="workflow-reference-source-nav" aria-label="系统素材来源"><button class="${systemSource === "project" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="project">项目资产库</button><button class="${systemSource === "team" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="team">团队资产库</button><button class="${systemSource === "market" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="market">素材广场</button></nav><section class="workflow-reference-modal-body"><div class="workflow-reference-category-nav">${systemCategories.map((category) => `<button class="${category === systemCategory ? "active" : ""}" type="button" data-model-chat-action="set-system-category" data-system-category="${category}">${category}</button>`).join("")}</div><div class="workflow-reference-asset-grid">${systemAssets.filter(asset => uploadTypes.includes(asset.type)).map((asset) => `<button type="button" class="workflow-reference-asset-card is-${asset.type}" data-model-chat-action="add-system-asset" data-system-asset-index="${asset.index}" data-system-asset-type="${asset.type}">${asset.type === "audio" ? `<span class="workflow-reference-audio-card">${icon.audio}<em>Audio</em></span>` : `<img src="${escapeHtml(asset.image)}" alt="" />`}<strong>${escapeHtml(asset.name)}</strong></button>`).join("")}</div><small class="model-chat-system-assets-tip">点击素材即可加入输入框，可连续选择多个。</small></section></main><footer><button class="workflow-primary-button" type="button" data-model-chat-action="close-system-assets">完成</button></footer></section></div>` : "";
+  const systemProjectId = state.workflowModelChatSystemAssetProjectId;
+  const projectOptions = state.projects.filter(project => project?.id).map(project => `<option value="${escapeHtml(project.id)}"${String(project.id) === systemProjectId ? " selected" : ""}>${escapeHtml(project.name || "未命名项目")}</option>`).join("");
+  const systemAssets = systemSource === "project"
+    ? readMovieAgentProjectAssets().filter(asset => String(asset.projectId) === systemProjectId && asset.category === systemCategory && uploadTypes.includes(asset.kind)).map((asset, index) => ({ ...asset, index, type: asset.kind, image: asset.src }))
+    : Array.from({ length: systemKinds.length ? 8 : 0 }, (_, index) => {
+      const kind = systemKinds[index % systemKinds.length];
+      return { index, type: kind, name: workflowReferenceAssetName(systemSourceKey, systemCategory, index).replace(/^项目/, systemSource === "team" ? "团队" : "项目"), image: workflowReferenceVisual(kind, index) };
+    });
+  const systemAssetsModal = state.workflowModelChatSystemAssetsOpen ? `<div class="workflow-reference-modal model-chat-system-assets"><button class="workflow-generate-backdrop" type="button" data-model-chat-action="close-system-assets" aria-label="关闭系统素材"></button><section class="workflow-reference-dialog" role="dialog" aria-modal="true" aria-label="上传系统素材"><header><div><strong>上传系统素材</strong></div><button type="button" data-model-chat-action="close-system-assets" aria-label="关闭">✕</button></header><main><nav class="workflow-reference-source-nav" aria-label="系统素材来源"><button class="${systemSource === "project" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="project">项目资产库</button><button class="${systemSource === "team" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="team">团队资产库</button><button class="${systemSource === "market" ? "active" : ""}" type="button" data-model-chat-action="set-system-source" data-system-source="market">素材广场</button></nav><section class="workflow-reference-modal-body">${systemSource === "project" ? `<label class="model-chat-project-field"><span>来源项目 <b>*</b></span><select class="au-field" id="model-chat-system-project" data-model-chat-system-project aria-label="选择来源项目"><option value="">请选择项目</option>${projectOptions}</select></label>` : ""}<div class="workflow-reference-category-nav">${systemCategories.map((category) => `<button class="${category === systemCategory ? "active" : ""}" type="button" data-model-chat-action="set-system-category" data-system-category="${category}">${category}</button>`).join("")}</div><div class="workflow-reference-asset-grid">${systemAssets.filter(asset => uploadTypes.includes(asset.type)).map((asset) => `<button type="button" class="workflow-reference-asset-card is-${asset.type}" data-model-chat-action="add-system-asset" data-system-asset-index="${asset.index}" data-system-asset-type="${asset.type}">${asset.type === "audio" ? `<span class="workflow-reference-audio-card">${icon.audio}<em>Audio</em></span>` : `<img src="${escapeHtml(asset.image)}" alt="" />`}<strong>${escapeHtml(asset.name)}</strong></button>`).join("")}${systemSource === "project" && !systemAssets.length ? `<p class="model-chat-project-empty">${!state.projects.length ? "暂无可选项目，请先创建项目" : !systemProjectId ? "请先选择来源项目" : "该项目的此分类暂无资产"}</p>` : ""}</div><small class="model-chat-system-assets-tip">点击素材即可加入输入框，可连续选择多个。</small></section></main><footer><button class="workflow-primary-button" type="button" data-model-chat-action="close-system-assets">完成</button></footer></section></div>` : "";
   const preview = state.workflowModelChatPreview;
   const previewModal = preview ? `<div class="workflow-recycle-modal model-chat-result-preview"><button class="workflow-recycle-backdrop" type="button" data-model-chat-action="close-result-preview" aria-label="关闭预览"></button><section class="workflow-recycle-preview workflow-recycle-preview-unified" role="dialog" aria-modal="true"><header><strong>${preview.type === "video" ? "视频" : "图片"}预览</strong><div><button type="button" data-model-chat-action="download-result" data-result-src="${escapeHtml(preview.src)}" data-result-type="${preview.type}">下载</button><button type="button" data-model-chat-action="close-result-preview">关闭</button></div></header><main><div class="workflow-recycle-preview-stage"><img src="${escapeHtml(preview.src)}" alt="生成${preview.type === "video" ? "视频" : "图片"}预览" />${preview.type === "video" ? `<div class="workflow-recycle-player"><button type="button" aria-label="播放">${workflowPlayerIcon.play}</button><input class="workflow-recycle-progress" type="range" min="0" max="100" value="0" aria-label="进度" /><time>00:00 / ${preview.duration || "00:05"}</time></div>` : ""}</div><aside><dl><dt>${preview.type === "video" ? "视频" : "图片"}信息</dt><div><span>来源</span><strong>模型对话广场</strong></div><div><span>模型</span><strong>${escapeHtml(state.workflowModelChatModel)}</strong></div><div><span>格式</span><strong>${preview.type === "video" ? "MP4" : "JPG"}</strong></div></dl></aside></main></section></div>` : "";
   const deleteChat = state.workflowModelChats.find((item) => item.id === state.workflowModelChatDeleteId);
@@ -3874,17 +3909,23 @@ const renderWorkflowModelChat = () => {
   const saveCategory = saveTarget?.category || "其他";
   const saveCategories = saveSource === "project" ? ["角色", "服装", "场景", "道具", "其他"] : ["角色", "服装", "场景", "道具"];
   const canAssociate = saveSource === "project" && ["角色", "服装", "场景", "道具"].includes(saveCategory);
-  const existingAssets = { 角色: ["李柏", "罗根", "雨夜线人"], 服装: ["黑色风衣", "战术背心", "婚礼礼服"], 场景: ["医院走廊", "雨夜码头", "废弃仓库"], 道具: ["旧录音机", "加密箱", "金属手枪"] }[saveCategory] || [];
-  const saveModal = saveTarget ? `<div class="workflow-reference-modal model-chat-save-modal"><button class="workflow-generate-backdrop" type="button" data-model-chat-action="close-save-result" aria-label="关闭保存"></button><section class="workflow-reference-dialog" role="dialog" aria-modal="true"><header><div><strong>保存至</strong></div><button type="button" data-model-chat-action="close-save-result" aria-label="关闭">✕</button></header><main><nav class="workflow-reference-source-nav" aria-label="保存位置"><button class="${saveSource === "project" ? "active" : ""}" type="button" data-model-chat-action="set-save-source" data-save-source="project">项目资产库</button>${saveTarget.type === "image" ? `<button class="${saveSource === "team" ? "active" : ""}" type="button" data-model-chat-action="set-save-source" data-save-source="team">团队资产库</button><button class="${saveSource === "market" ? "active" : ""}" type="button" data-model-chat-action="set-save-source" data-save-source="market">素材广场</button>` : ""}</nav><section class="workflow-reference-modal-body model-chat-save-content">${saveSource === "project" ? `<label class="model-chat-save-field is-readonly"><span>项目名称</span><input value="${escapeHtml(currentProject()?.name || "当前项目")}" disabled /></label>` : ""}<div class="model-chat-save-categories">${saveCategories.map((item) => `<button class="${item === saveCategory ? "active" : ""}" type="button" data-model-chat-action="set-save-category" data-save-category="${item}">${item}</button>`).join("")}</div>${canAssociate ? `<div class="model-chat-save-method"><button class="${saveTarget.method !== "existing" ? "active" : ""}" type="button" data-model-chat-action="set-save-method" data-save-method="new">新建资产</button><button class="${saveTarget.method === "existing" ? "active" : ""}" type="button" data-model-chat-action="set-save-method" data-save-method="existing">关联到已有资产</button></div>` : ""}${saveTarget.method === "existing" && canAssociate ? `<label class="model-chat-save-field"><span>选择已有${saveCategory}</span><select data-model-chat-save-existing><option value="">请选择</option>${existingAssets.map((item) => `<option>${item}</option>`).join("")}</select><small>生成结果将补充添加到所选资产中</small></label>` : `<label class="model-chat-save-field"><span>资产名称 <b>*</b></span><input data-model-chat-save-name placeholder="${saveSource === "market" ? "请输入素材名称" : "请输入资产名称"}" value="" /></label>`}</section></main><footer><button class="workflow-secondary-button" type="button" data-model-chat-action="close-save-result">取消</button><button class="workflow-primary-button" type="button" data-model-chat-action="confirm-save-result">保存</button></footer></section></div>` : "";
+  const existingAssets = saveSource === "project" && saveTarget?.projectId ? readMovieAgentProjectAssets().filter(asset => String(asset.projectId) === saveTarget.projectId && asset.category === saveCategory && asset.kind === "image") : [];
+  const saveModal = saveTarget ? `<div class="workflow-reference-modal model-chat-save-modal"><button class="workflow-generate-backdrop" type="button" data-model-chat-action="close-save-result" aria-label="关闭保存"></button><section class="workflow-reference-dialog" role="dialog" aria-modal="true" aria-label="保存至资产库"><header><div><strong>保存至</strong></div><button type="button" data-model-chat-action="close-save-result" aria-label="关闭">✕</button></header><main><nav class="workflow-reference-source-nav" aria-label="保存位置"><button class="${saveSource === "project" ? "active" : ""}" type="button" data-model-chat-action="set-save-source" data-save-source="project">项目资产库</button>${saveTarget.type === "image" ? `<button class="${saveSource === "team" ? "active" : ""}" type="button" data-model-chat-action="set-save-source" data-save-source="team">团队资产库</button><button class="${saveSource === "market" ? "active" : ""}" type="button" data-model-chat-action="set-save-source" data-save-source="market">素材广场</button>` : ""}</nav><section class="workflow-reference-modal-body model-chat-save-content">${saveSource === "project" ? `<label class="model-chat-save-field model-chat-project-field"><span>目标项目 <b>*</b></span><select class="au-field" id="model-chat-save-project" data-model-chat-save-project aria-label="选择目标项目"><option value="">请选择项目</option>${state.projects.filter(project => project?.id).map(project => `<option value="${escapeHtml(project.id)}"${String(project.id) === saveTarget.projectId ? " selected" : ""}>${escapeHtml(project.name || "未命名项目")}</option>`).join("")}</select>${!state.projects.length ? "<small>暂无可选项目，请先创建项目</small>" : ""}</label>` : ""}<div class="model-chat-save-categories">${saveCategories.map((item) => `<button class="${item === saveCategory ? "active" : ""}" type="button" data-model-chat-action="set-save-category" data-save-category="${item}">${item}</button>`).join("")}</div>${canAssociate ? `<div class="model-chat-save-method"><button class="${saveTarget.method !== "existing" ? "active" : ""}" type="button" data-model-chat-action="set-save-method" data-save-method="new">新建资产</button><button class="${saveTarget.method === "existing" ? "active" : ""}" type="button" data-model-chat-action="set-save-method" data-save-method="existing">关联到已有资产</button></div>` : ""}${saveTarget.method === "existing" && canAssociate ? `<label class="model-chat-save-field"><span>选择已有${saveCategory}</span><select class="au-field" id="model-chat-save-existing" data-model-chat-save-existing aria-label="选择已有${saveCategory}"><option value="">请选择</option>${existingAssets.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("")}</select><small>${existingAssets.length ? "生成结果将补充添加到所选资产中" : "该项目暂无可关联的此类资产，请选择新建资产"}</small></label>` : `<label class="model-chat-save-field"><span>资产名称 <b>*</b></span><input data-model-chat-save-name placeholder="${saveSource === "market" ? "请输入素材名称" : "请输入资产名称"}" value="" /></label>`}</section></main><footer><button class="workflow-secondary-button" type="button" data-model-chat-action="close-save-result">取消</button><button class="workflow-primary-button" type="button" data-model-chat-action="confirm-save-result">保存</button></footer></section></div>` : "";
+  const examples = `<div class="model-chat-examples"><button type="button" data-model-chat-prompt="把一张人物图变成电影感视频"><img src="./assets/images/model-chat/icons/video-create-transparent.png" alt="" />关键帧生成视频</button><button type="button" data-model-chat-prompt="生成一张悬疑短剧海报"><img src="./assets/images/model-chat/icons/image-create-transparent.png" alt="" />生成图片</button><button type="button" data-model-chat-prompt="写一个短剧开场"><img src="./assets/images/model-chat/icons/script-create-transparent.png" alt="" />剧本创作</button></div>`;
   workflowModelChatContent.innerHTML = `
     <section class="model-chat-layout">
-      <aside class="model-chat-history">
-        <button class="model-chat-new" type="button" data-model-chat-action="new">＋ 新建对话</button>
+      <aside class="model-chat-history" id="movie-agent-history">
+        <button class="model-chat-new" type="button" data-model-chat-action="new">${movieAgentEmbed ? '<img src="./assets/movie-agent/new-chat.svg" alt="" />新聊天' : "＋ 新建对话"}</button>
         ${groupedChats("置顶", pinnedChats)}${[...new Set(normalChats.map(chatDateLabel))].map((label) => groupedChats(label, normalChats.filter((item) => chatDateLabel(item) === label))).join("")}
       </aside>
-      <section class="model-chat-conversation">
-        <header class="model-chat-head"><div><strong>${escapeHtml(chat?.title || "新对话")}</strong></div></header>
-        <main class="model-chat-messages">${messages.length ? messages.map((message, messageIndex) => { const generatedMedia = message.role === "assistant" && Boolean(message.media); return `<article class="model-chat-message is-${message.role}"><div class="model-chat-avatar">${message.role === "user" ? `<img src="${CANVAS_NODE_AVATAR_IMAGE}" alt="用户头像" />` : `<img src="./assets/images/model-chat-ai-logo.png" alt="PhanthyMovie" />`}</div><div>${generatedMedia ? "" : `<p>${escapeHtml(message.text)}</p>`}${message.attachments?.length ? `<div class="model-chat-sent-attachments">${message.attachments.map((item) => attachmentMarkup(item, true)).join("")}</div>` : ""}${mediaMarkup(message.media)}${message.role === "user" ? `<footer><button type="button" data-model-chat-action="reuse-user-message" data-message-index="${messageIndex}">重新生成</button></footer>` : message.role === "assistant" && !generatedMedia ? `<footer><button type="button">复制</button></footer>` : ""}</div></article>`; }).join("") : `<div class="model-chat-empty"><h1>想创作什么？</h1><div><button type="button" data-model-chat-prompt="把一张人物图变成电影感视频"><img src="./assets/images/model-chat/icons/video-create-transparent.png" alt="" />关键帧生成视频</button><button type="button" data-model-chat-prompt="生成一张悬疑短剧海报"><img src="./assets/images/model-chat/icons/image-create-transparent.png" alt="" />生成图片</button><button type="button" data-model-chat-prompt="写一个短剧开场"><img src="./assets/images/model-chat/icons/script-create-transparent.png" alt="" />剧本创作</button></div></div>`}</main>
+      <section class="model-chat-conversation${messages.length ? "" : " is-empty"}">
+        ${movieAgentEmbed ? '<div class="movie-agent-conversation-background" aria-hidden="true"></div>' : ''}
+        <header class="model-chat-head">
+          <div>${movieAgentEmbed ? '<button class="movie-agent-history-trigger" type="button" aria-controls="movie-agent-history" aria-expanded="false">对话</button>' : ""}<strong>${escapeHtml(chat?.title || "新对话")}</strong></div>
+        </header>
+        <main class="model-chat-messages">${messages.length ? messages.map((message, messageIndex) => { const generatedMedia = message.role === "assistant" && Boolean(message.media); return `<article class="model-chat-message is-${message.role}"><div class="model-chat-avatar">${message.role === "user" ? `<img src="${CANVAS_NODE_AVATAR_IMAGE}" alt="用户头像" />` : `<img src="./assets/images/model-chat-ai-logo.png" alt="PhanthyMovie" />`}</div><div>${generatedMedia ? "" : `<p>${escapeHtml(message.text)}</p>`}${message.attachments?.length ? `<div class="model-chat-sent-attachments">${message.attachments.map((item) => attachmentMarkup(item, true)).join("")}</div>` : ""}${mediaMarkup(message.media)}${message.role === "user" ? `<footer><button type="button" data-model-chat-action="reuse-user-message" data-message-index="${messageIndex}">重新生成</button></footer>` : message.role === "assistant" && !generatedMedia ? `<footer><button type="button">复制</button></footer>` : ""}</div></article>`; }).join("") : `<div class="model-chat-empty">${movieAgentEmbed
+          ? '<div class="movie-agent-hero-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div><h1>你想<span>创作</span>什么<span class="movie-agent-question-mark">？</span></h1><p>从一个画面、一段故事，或一个大胆的想法开始。</p>'
+          : `<h1>想创作什么？</h1>${examples}`}</div>`}</main>
         <footer class="model-chat-composer">
           <div class="model-chat-composer-body">
             ${slotsMarkup || referenceStackMarkup || referenceAddMarkup ? `<div class="model-chat-material-strip">${slotsMarkup}${referenceStackMarkup}${referenceAddMarkup}</div>` : ""}
@@ -3895,11 +3936,21 @@ const renderWorkflowModelChat = () => {
           ${state.workflowModelChatPendingUploads ? `<span class="model-chat-reading" role="status">正在读取 ${state.workflowModelChatPendingUploads} 个素材…</span>` : ""}
           ${parkedMarkup}
           ${state.workflowModelChatMentionOpen ? mentionMenu : ""}
-          <div class="model-chat-composer-actions"><div class="model-chat-model-wrap"><button class="model-chat-mode-button" type="button" data-model-chat-action="toggle-type-picker">${typeIcon(type)}${typeLabel}<img class="model-chat-chevron" src="./assets/icons/chevron-down.svg" alt="" /></button>${state.workflowModelPickerOpen === "type" ? modelTypePicker : ""}</div><div class="model-chat-model-wrap"><button class="model-chat-model-button" type="button" data-model-chat-action="toggle-picker"><img class="model-chat-control-icon" src="./assets/icons/package.svg" alt="" />${escapeHtml(state.workflowModelChatModel)}</button>${state.workflowModelPickerOpen === "model" ? `<div class="model-chat-model-picker">${modelOptionsMarkup}</div>` : ""}</div>${parameterControlMarkup}${extensionMarkup}<div class="model-chat-model-wrap"><button class="model-chat-mention" type="button" data-model-chat-action="toggle-mentions" ${currentAttachments.length ? "" : 'disabled title="当前没有可引用的素材"'}>@</button></div><span class="model-chat-cost"><img src="${CANVAS_NODE_CREDIT}" alt="" />${estimatedCost}</span><div class="model-chat-send-wrap">${validationMarkup}<button class="model-chat-send" type="button" data-model-chat-action="send" aria-label="发送" ${validationMarkup ? 'aria-describedby="model-chat-validation"' : ""}><img src="./assets/icons/send-outline.svg" alt="" /></button></div></div>
+          <div class="model-chat-composer-actions"><div class="model-chat-model-wrap"><button class="model-chat-mode-button" type="button" data-model-chat-action="toggle-type-picker">${typeIcon(type)}${typeLabel}<img class="model-chat-chevron" src="./assets/icons/chevron-down.svg" alt="" /></button>${state.workflowModelPickerOpen === "type" ? modelTypePicker : ""}</div><div class="model-chat-model-wrap"><button class="model-chat-model-button" type="button" data-model-chat-action="toggle-picker"><img class="model-chat-control-icon" src="./assets/icons/package.svg" alt="" />${escapeHtml(state.workflowModelChatModel)}</button>${state.workflowModelPickerOpen === "model" ? `<div class="model-chat-model-picker">${modelOptionsMarkup}</div>` : ""}</div>${parameterControlMarkup}${extensionMarkup}<div class="model-chat-model-wrap"><button class="model-chat-mention" type="button" data-model-chat-action="toggle-mentions" ${currentAttachments.length ? "" : 'disabled title="当前没有可引用的素材"'}>@</button></div>${movieAgentEmbed ? `<span class="model-chat-cost movie-agent-send-cost" aria-label="预计消耗 ${estimatedCost} 星钻"><img src="${CANVAS_NODE_CREDIT}" alt="" />${estimatedCost}</span>` : `<span class="model-chat-cost"><img src="${CANVAS_NODE_CREDIT}" alt="" />${estimatedCost}</span>`}<div class="model-chat-send-wrap">${validationMarkup}<button class="model-chat-send" type="button" data-model-chat-action="send" aria-label="发送" ${validationMarkup ? 'aria-describedby="model-chat-validation"' : ""}>${movieAgentEmbed ? '发送' : '<img src="./assets/icons/send-outline.svg" alt="" />'}</button></div></div>
         </footer>
+
       </section>
     </section>${systemAssetsModal}${previewModal}${deleteModal}${saveModal}`;
   ModelChatBenefits.decorate(workflowModelChatContent, state, chat);
+  if (typeof AccountUI !== "undefined") {
+    workflowModelChatContent.querySelectorAll(".model-chat-system-assets, .model-chat-save-modal").forEach(dialog => {
+      AccountUI.enhanceSelects(dialog);
+      dialog.querySelectorAll(".model-chat-project-field select.au-field").forEach(select => {
+        select.nextElementSibling?.classList.add("home-ui-dialog-select-trigger");
+        if (!select.value) select.nextElementSibling?.classList.add("is-placeholder");
+      });
+    });
+  }
   if (state.workflowModelChatReferencesOpen) positionModelChatReferencePanel();
   if (state.workflowModelChatMentionOpen && !anchor) {
     const mentionMenuElement = workflowModelChatContent.querySelector(".model-chat-mention-menu");
@@ -3912,26 +3963,37 @@ const renderWorkflowModelChat = () => {
     const systemBody = systemDialog?.querySelector(".workflow-reference-modal-body");
     const categoryNav = systemBody?.querySelector(".workflow-reference-category-nav");
     const search = state.workflowModelChatSystemAssetSearch || "";
-    if (categoryNav) categoryNav.insertAdjacentHTML("afterend", `<label class="model-chat-system-search"><span>⌕</span><input type="search" value="${escapeHtml(search)}" placeholder="${systemSource === "market" ? "搜索素材" : "搜索资产"}" data-model-chat-system-search /></label>`);
+    if (categoryNav) categoryNav.insertAdjacentHTML("afterend", `<label class="model-chat-system-search"><span>⌕</span><input type="search" value="${escapeHtml(search)}" placeholder="${systemSource === "market" ? "搜索素材" : "搜索资产"}" aria-label="搜索${systemSource === "market" ? "素材" : "资产"}" data-model-chat-system-search /></label>`);
+    const projectSelect = systemDialog?.querySelector("[data-model-chat-system-project]");
+    if (projectSelect && !state.projects.length) {
+      projectSelect.disabled = true;
+      const trigger = systemDialog.querySelector("#model-chat-system-project-trigger");
+      if (trigger) trigger.disabled = true;
+    }
     systemDialog?.querySelectorAll("[data-model-chat-action='add-system-asset']").forEach((card) => {
-      const key = `${systemSource}|${systemCategory}|${card.dataset.systemAssetIndex}|${card.dataset.systemAssetType}`;
+      const projectAsset = systemSource === "project" ? systemAssets[Number(card.dataset.systemAssetIndex)] : null;
+      const key = projectAsset ? `project|${systemProjectId}|${projectAsset.id}` : `${systemSource}|${systemCategory}|${card.dataset.systemAssetIndex}|${card.dataset.systemAssetType}`;
       const selected = selectedKeys.has(key);
       card.classList.toggle("is-selected", selected);
       card.setAttribute("aria-pressed", String(selected));
-      card.removeAttribute("data-model-chat-action");
       card.hidden = Boolean(search) && !card.textContent.toLowerCase().includes(search.toLowerCase());
-      card.insertAdjacentHTML("beforeend", `<span class="model-chat-asset-checkbox" role="checkbox" aria-checked="${selected}" tabindex="0" data-model-chat-action="add-system-asset" data-system-asset-index="${card.dataset.systemAssetIndex}" data-system-asset-type="${card.dataset.systemAssetType}">${selected ? "✓" : ""}</span>${card.dataset.systemAssetType === "audio" ? "" : `<span class="model-chat-asset-preview" role="button" tabindex="0" aria-label="预览" data-model-chat-action="preview-system-asset" data-system-asset-index="${card.dataset.systemAssetIndex}" data-system-asset-type="${card.dataset.systemAssetType}"><img src="./assets/icons/eye.svg" alt="" /></span>`}`);
+      card.insertAdjacentHTML("beforeend", `<span class="model-chat-asset-checkbox" aria-hidden="true">${selected ? "✓" : ""}</span>${card.dataset.systemAssetType === "audio" ? "" : `<span class="model-chat-asset-preview" aria-hidden="true"><img src="./assets/icons/eye.svg" alt="" /></span>`}`);
     });
     const selectedCount = selectedKeys.size;
     const tip = systemDialog?.querySelector(".model-chat-system-assets-tip");
     if (tip) tip.remove();
     const footer = systemDialog?.querySelector("footer");
-    if (footer) footer.insertAdjacentHTML("afterbegin", `<span class="model-chat-selected-count">已选 ${selectedCount} 项</span>`);
+    if (footer) footer.insertAdjacentHTML("afterbegin", `<span class="model-chat-selected-count">已选 ${selectedCount} 项</span><button class="workflow-secondary-button" type="button" data-model-chat-action="close-system-assets">取消</button>`);
     const confirm = systemDialog?.querySelector("footer .workflow-primary-button");
     if (confirm) {
       confirm.dataset.modelChatAction = "confirm-system-assets";
       confirm.textContent = "添加";
+      confirm.disabled = !selectedCount;
     }
+  }
+  if (saveTarget && !state.projects.length) {
+    const trigger = workflowModelChatContent.querySelector("#model-chat-save-project-trigger");
+    if (trigger) trigger.disabled = true;
   }
   const systemAssetPreview = state.workflowModelChatSystemAssetPreview;
   if (systemAssetPreview) workflowModelChatContent.insertAdjacentHTML("beforeend", `<div class="model-chat-system-preview"><button class="model-chat-system-preview-backdrop" type="button" data-model-chat-action="close-system-asset-preview" aria-label="关闭预览"></button><section><button type="button" data-model-chat-action="close-system-asset-preview" aria-label="关闭">✕</button><img src="${escapeHtml(systemAssetPreview.src)}" alt="${escapeHtml(systemAssetPreview.label)}" /></section></div>`);
@@ -4208,6 +4270,7 @@ const currentMenuLabels = () =>
     : { edit: "重命名", delete: "删除", upload: "上传封面" };
 
 const routeFromState = () => {
+  if (state.currentView === "workflow-home" && !state.currentProjectId && state.workflowPage === "model-chat") return "#/movie-agent";
   if (state.currentView === "team-dashboard") return "#/team-management/dashboard";
   if (state.currentView === "transactions") return "#/transactions";
   if (state.currentView === "team-management") return "#/team-management";
@@ -4254,6 +4317,13 @@ const persistNavigationState = () => {
 };
 
 const restoreNavigationState = () => {
+  if (window.location.hash === "#/movie-agent") {
+    state.currentView = "workflow-home";
+    state.currentProjectId = null;
+    state.currentCanvasId = null;
+    state.workflowPage = "model-chat";
+    return;
+  }
   const shareMatch = window.location.hash.match(/^#\/share\/project\/([^/]+)\/canvas\/([^/]+)$/);
   if (shareMatch) {
     const [, projectId, canvasId] = shareMatch;
@@ -4294,6 +4364,7 @@ const restoreNavigationState = () => {
       state.currentView = "workflow-home";
       state.currentProjectId = projectId;
       state.currentCanvasId = null;
+      state.workflowPage = "quick";
       return;
     }
   }
@@ -4609,6 +4680,32 @@ const syncHeader = () => {
   const inCanvasShare = state.currentView === "canvas-share";
   const inCanvasSurface = inCanvasDetail || inCanvasShare;
   const project = currentProject();
+  const inProjectHome = Boolean(project) && (inWorkflowHome || inCanvasView);
+  document.body.classList.toggle("project-home-active", inProjectHome);
+  document.body.classList.toggle("project-sidebar-collapsed", state.projectSidebarCollapsed);
+  workflowHomeView?.classList.toggle("is-sidebar-collapsed", Boolean(project) && state.projectSidebarCollapsed);
+  document.querySelectorAll('.project-sidebar-toggle, .workflow-sidebar-toggle').forEach(button => {
+    button.setAttribute('aria-label', state.projectSidebarCollapsed ? '展开项目导航' : '收起项目导航');
+  });
+  const topbarBalance = document.querySelector('.topbar-credit-value');
+  if (topbarBalance && typeof accountProfile !== 'undefined') {
+    const balance = Number(accountProfile.credits ?? 2000).toLocaleString();
+    topbarBalance.textContent = balance;
+    document.getElementById('project-credits-trigger')?.setAttribute('aria-label', `星钻余额 ${balance}，${accountIsSub ? '申请星钻' : '充值中心'}`);
+  }
+  if (projectHomeModes) {
+    const compactProjectNav = state.projectSidebarCollapsed || window.matchMedia("(max-width: 900px)").matches;
+    const modeSlot = compactProjectNav ? document.querySelector(".topbar") : document.querySelector(`[data-project-mode-slot="${inCanvasView ? "canvas" : "workflow"}"]`);
+    if (inProjectHome && modeSlot && projectHomeModes.parentElement !== modeSlot) {
+      if (compactProjectNav) modeSlot.insertBefore(projectHomeModes, modeSlot.querySelector(".topbar-actions"));
+      else modeSlot.append(projectHomeModes);
+    }
+    projectHomeModes.hidden = !inProjectHome;
+    projectHomeModes.dataset.mode = inCanvasView ? "infinite-canvas" : "workflow";
+    projectHomeModes.querySelectorAll("[data-project-home-mode]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.projectHomeMode === projectHomeModes.dataset.mode));
+    });
+  }
   backTrigger.classList.toggle("is-visible", inCanvasView);
   pageTitle.textContent = inCanvasHistory ? `${project?.name || ""} · 生成历史` : inCanvasView ? `${project?.name || ""} · 画布列表` : "我的项目";
   pageSubtitle.textContent = inCanvasHistory ? "查看项目下所有模式的生成记录" : inCanvasView ? "管理项目下的 AI画布创作" : "管理您的 AI影视创作";
@@ -4705,10 +4802,19 @@ const renderGrid = () => {
     return;
   }
   if (state.currentView === "workflow-home") {
+    if (state.currentProjectId && state.workflowPage === "model-chat") state.workflowPage = "quick";
     const inRecycle = state.workflowPage === "recycle";
     const inQuick = state.workflowPage === "quick";
     const inPlaceholder = state.workflowPage === "script" || state.workflowPage === "assets";
     const inModelChat = state.workflowPage === "model-chat";
+    const standaloneAgent = inModelChat && !state.currentProjectId;
+    workflowHomeView?.querySelectorAll('.workflow-project-tags, .workflow-mode-panel, .workflow-nav-item:not([data-workflow-page="model-chat"])').forEach(item => {
+      item.classList.toggle("is-hidden", standaloneAgent);
+    });
+    if (standaloneAgent) {
+      document.title = "Movie Agent · PhanthyMovie";
+      if (workflowProjectName) workflowProjectName.textContent = "Movie Agent";
+    }
     workflowHomeView?.classList.toggle("is-model-chat-page", inModelChat);
     workflowHomeView?.classList.toggle("is-recycle-page", inRecycle);
     workflowHomeView?.classList.toggle("is-quick-page", inQuick);
@@ -4750,7 +4856,7 @@ const renderGrid = () => {
         <article class="project-card${state.batchMode ? " batch-active" : ""}${selected ? " selected" : ""}" data-card-id="${item.id}">
           <button class="card-check" type="button" data-card-check="${item.id}" aria-label="选择"></button>
           <div class="project-cover">
-            <img src="${item.cover}" alt="${item.name}" />
+            <img src="${escapeHtml(state.currentView === "canvases" ? (!item.cover || item.cover === DEFAULT_COVER ? DEFAULT_CANVAS_COVER : item.cover) : "./assets/default-covers/v2/my-projects-default.png")}" alt="${escapeHtml(item.name)}" />
           </div>
           <div class="project-info">
             <div class="project-title-row">
@@ -4844,7 +4950,7 @@ const renderCanvasDetail = () => {
       return { leftX: node.x + 24, rightX: node.x + 626, centerY: node.y + 190 };
     }
     if (node.type === "video") {
-      return { leftX: node.x + 46, rightX: node.x + 914, centerY: node.y + 272 };
+      return { leftX: node.x + 132, rightX: node.x + 568, centerY: node.y + 135 };
     }
     return { leftX: node.x + 89, rightX: node.x + 539, centerY: node.y + 185 };
   };
@@ -5070,6 +5176,18 @@ const renderCanvasDetail = () => {
         ];
         return `
           <article class="canvas-canvas-node canvas-video-node${selected ? " is-selected" : ""}" data-node-id="${node.id}" style="left:${node.x}px; top:${node.y}px;">
+            ${selected ? `
+              <div class="canvas-video-floating-toolbar">
+                <button type="button"><img src="./assets/icons/canvas/pencil.svg" alt="" /> <span>局部编辑</span></button>
+                <button type="button"><img src="./assets/icons/canvas/plus.svg" alt="" /> <span>延长视频</span></button>
+                <div class="canvas-toolbox-anchor canvas-video-toolbox-anchor">
+                  <button type="button" data-toolbar-action="toggle-video-toolbox" data-node-id="${node.id}" aria-expanded="${state.canvasToolboxNodeId === node.id ? "true" : "false"}"><img src="./assets/icons/canvas/toolbox.svg" alt="" /> <span>工具箱</span></button>
+                  ${state.canvasToolboxNodeId === node.id ? `<div class="canvas-toolbox-menu canvas-video-toolbox-menu" role="menu" aria-label="工具箱"><button class="canvas-toolbox-item" type="button" role="menuitem" data-video-toolbox-action="motion-capture" data-node-id="${node.id}"><span class="canvas-toolbox-item-icon"><img src="./assets/icons/canvas/person-standing.svg" alt="" /></span><span>深度动作捕捉</span></button></div>` : ""}
+                </div>
+                <button type="button"><img src="./assets/icons/canvas/rotate-ccw-clock.svg" alt="" /> <span>全部版本</span></button>
+                <button type="button"><img src="./assets/icons/canvas/download.svg" alt="" /> <span>下载</span></button>
+              </div>
+            ` : ""}
             <div class="canvas-video-node-head"${nodeDragAttr}>
               <div class="canvas-node-title-meta">
                 <span class="canvas-node-title-icon is-video" aria-hidden="true">${icon.video}</span>
@@ -5080,8 +5198,8 @@ const renderCanvasDetail = () => {
 
             ${sideAnchors}
 
-            <button class="canvas-video-frame" type="button" data-node-id="${node.id}"${nodeDragAttr}>
-              <span class="canvas-video-empty-button" aria-hidden="true">${icon.video}</span>
+            <button class="canvas-video-frame has-preview" type="button" data-node-id="${node.id}"${nodeDragAttr}>
+              <img src="${escapeHtml(node.previewImage || "./assets/images/canvas-character.jpg")}" alt="${escapeHtml(node.name)}" /><span class="canvas-video-play">${icon.play}</span><span class="canvas-video-duration">${escapeHtml(node.duration || "5s")}</span><span class="canvas-video-progress"><i></i></span>
             </button>
 
             <div class="canvas-video-prompt-card">
@@ -6568,7 +6686,6 @@ const setCanvasZoom = (nextScale, clientX = null, clientY = null) => {
 const openModal = (el) => el.classList.add("is-open");
 const closeModal = (el) => {
   el.classList.remove("is-open");
-  if (el === projectModeModal) state.projectModeTargetId = null;
   if (el === canvasShareModal && shareCopyFeedback) shareCopyFeedback.textContent = "";
   if (el === videoPreviewModal) {
     state.activeVideoId = null;
@@ -6749,11 +6866,6 @@ const openDeleteModal = (ids) => {
   openModal(deleteModal);
 };
 
-const openProjectModeModal = (projectId) => {
-  state.projectModeTargetId = projectId;
-  openModal(projectModeModal);
-};
-
 const openVideoPreview = (videoId) => {
   const video = state.videos.find((item) => item.id === videoId);
   if (!video || !videoPreviewContent) return;
@@ -6833,31 +6945,19 @@ const openEditVideoModal = (videoId) => {
 
 const enterProjectMode = (projectId, mode) => {
   const project = state.projects.find((item) => item.id === projectId);
-  if (!project) return;
-  if (mode === "workflow") {
-    state.currentView = "workflow-home";
-    state.currentProjectId = project.id;
-    state.currentCanvasId = null;
-    state.batchMode = false;
-    state.selectedIds.clear();
-    state.activeMenuId = null;
-    searchInput.value = "";
-    closeModal(projectModeModal);
-    renderGrid();
-    return;
-  }
-  if (mode === "infinite-canvas") {
-    state.currentView = "canvases";
-    state.currentProjectId = project.id;
-    state.currentCanvasId = null;
-    state.batchMode = false;
-    state.selectedIds.clear();
-    state.activeMenuId = null;
-    searchInput.value = "";
-    closeModal(projectModeModal);
-    renderGrid();
-    return;
-  }
+  if (!project || !["workflow", "infinite-canvas"].includes(mode)) return;
+  state.currentView = mode === "workflow" ? "workflow-home" : "canvases";
+  state.currentProjectId = project.id;
+  project.lastOpenedAt = new Date().toISOString();
+  state.currentCanvasId = null;
+  state.workflowPage = "quick";
+  state.canvasHistoryOpen = false;
+  state.canvasHistoryPreviewId = null;
+  state.batchMode = false;
+  state.selectedIds.clear();
+  state.activeMenuId = null;
+  searchInput.value = "";
+  renderGrid();
 };
 
 const mutateCurrentCollection = (updater) => {
@@ -6928,40 +7028,25 @@ batchDeleteTrigger.addEventListener("click", () => {
   if (ids.length) openDeleteModal(ids);
 });
 
-backTrigger.addEventListener("click", () => {
-  state.currentView = "projects";
-  state.currentProjectId = null;
-  state.currentCanvasId = null;
-  state.batchMode = false;
-  state.selectedIds.clear();
-  state.activeMenuId = null;
-  searchInput.value = "";
-  renderGrid();
+const returnToNewHome = () => { window.location.href = "./new-home.html"; };
+backTrigger.addEventListener("click", returnToNewHome);
+document.getElementById("project-credits-trigger")?.addEventListener("click", () => {
+  document.getElementById("avatar-recharge-trigger")?.click();
 });
 
-sidebarBackTrigger.addEventListener("click", () => {
-  state.currentView = "projects";
-  state.currentProjectId = null;
-  state.currentCanvasId = null;
-  state.batchMode = false;
-  state.selectedIds.clear();
-  state.activeMenuId = null;
-  renderGrid();
-});
+const toggleProjectSidebar = () => {
+  state.projectSidebarCollapsed = !state.projectSidebarCollapsed;
+  syncHeader();
+};
 
-workflowBackTrigger?.addEventListener("click", () => {
-  state.currentView = "projects";
-  state.currentProjectId = null;
-  state.currentCanvasId = null;
-  state.batchMode = false;
-  state.selectedIds.clear();
-  state.activeMenuId = null;
-  renderGrid();
+projectHomeModes?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-project-home-mode]");
+  if (!button || !state.currentProjectId || button.getAttribute("aria-pressed") === "true") return;
+  document.querySelectorAll("#workflow-home-view, #list-view").forEach(view => { view.scrollTop = 0; });
+  enterProjectMode(state.currentProjectId, button.dataset.projectHomeMode);
+  document.querySelectorAll("#workflow-home-view, #list-view").forEach(view => { view.scrollTop = 0; });
 });
-
-workflowModeSwitchTrigger?.addEventListener("click", () => {
-  if (state.currentProjectId) openProjectModeModal(state.currentProjectId);
-});
+window.matchMedia("(max-width: 900px)").addEventListener("change", syncHeader);
 
 workflowHistoryTrigger?.addEventListener("click", () => {
   state.workflowPage = "recycle";
@@ -7551,6 +7636,21 @@ const handleWorkflowAction = (workflowAction, event) => {
     window.alert("已开始下载音频");
     return true;
   }
+  if (action === "upload-video-slot") {
+    event.preventDefault(); event.stopPropagation();
+    openWorkflowUploadModal(`video-slot-${workflowAction.dataset.role}`);
+    renderWorkflowStudio(); return true;
+  }
+  if (action === "remove-video-slot") {
+    event.preventDefault(); event.stopPropagation();
+    state.workflowVideoSlots[workflowAction.dataset.role] = null;
+    renderWorkflowStudio(); return true;
+  }
+  if (action === "swap-video-slots") {
+    event.preventDefault(); event.stopPropagation();
+    [state.workflowVideoSlots.first, state.workflowVideoSlots.last] = [state.workflowVideoSlots.last, state.workflowVideoSlots.first];
+    renderWorkflowStudio(); return true;
+  }
   if (action === "upload-video-reference") {
     event.preventDefault();
     event.stopPropagation();
@@ -7656,6 +7756,9 @@ const handleWorkflowAction = (workflowAction, event) => {
     event.preventDefault();
     event.stopPropagation();
     const { episode, scene } = currentWorkflowStudioSelection();
+    const mode = state.workflowVideoSettings.mode;
+    if (mode === "首尾帧" && !state.workflowVideoSlots.first) { window.alert("请上传首帧图片"); return true; }
+    if (["视频编辑", "视频延长"].includes(mode) && !state.workflowVideoSlots.source) { window.alert("请上传目标视频"); return true; }
     const videos = workflowSceneVideoResults(scene);
     const promptInput = workflowHomeView?.querySelector("[data-workflow-video-prompt]");
     state.workflowVideoDraftPrompt = workflowPromptEditorValue(promptInput) || workflowVideoDraftPromptValue(episode, scene);
@@ -7664,6 +7767,7 @@ const handleWorkflowAction = (workflowAction, event) => {
     const readVideoParam = (key, fallback) => workflowHomeView?.querySelector(`[data-workflow-video-param="${key}"]`)?.value || fallback;
     state.workflowVideoSettings = {
       mode: readVideoParam("mode", "全能参考"),
+      direction: readVideoParam("direction", "向后延长"),
       model: readVideoParam("model", "phan movie Video 2.1"),
       ratio: readVideoParam("ratio", "16:9"),
       resolution: readVideoParam("resolution", "1080P"),
@@ -7694,6 +7798,8 @@ const handleWorkflowAction = (workflowAction, event) => {
       dubbing: state.workflowVideoSettings.dubbing,
       prompt: state.workflowVideoDraftPrompt,
       references: referenceSnapshot,
+      slots: { ...state.workflowVideoSlots },
+      direction: state.workflowVideoSettings.direction,
     };
     videos.unshift(pendingVideo);
     state.workflowResultView = "videos";
@@ -7726,6 +7832,7 @@ const handleWorkflowAction = (workflowAction, event) => {
     const { scene } = currentWorkflowStudioSelection();
     const video = workflowSceneVideoResults(scene)[Number(workflowAction.dataset.workflowVideoIndex || 0)];
     if (video) {
+      state.workflowVideoSlots = { first: null, last: null, source: null, ...(video.slots || {}) };
       state.workflowVideoShotIndex = Number.isInteger(video.shotIndex) ? String(video.shotIndex) : "";
       state.workflowVideoDraftPrompt = video.prompt || "";
       state.workflowVideoReferences = {
@@ -7735,6 +7842,7 @@ const handleWorkflowAction = (workflowAction, event) => {
       };
       state.workflowVideoSettings = {
         mode: video.mode || "全能参考",
+        direction: video.direction || "向后延长",
         model: video.model || "phan movie Video 2.1",
         ratio: video.ratio || "16:9",
         resolution: video.resolution || "1080P",
@@ -8319,7 +8427,7 @@ workflowHomeView?.addEventListener("click", (event) => {
     return;
   }
   if (workflowAction?.dataset.workflowAction === "toggle-sidebar") {
-    workflowHomeView.classList.toggle("is-sidebar-collapsed");
+    toggleProjectSidebar();
     return;
   }
   if (workflowAction?.dataset.workflowAction === "remove-reference") {
@@ -8359,7 +8467,7 @@ workflowHomeView?.addEventListener("click", (event) => {
   const navItem = event.target.closest(".workflow-nav-item");
   if (!navItem) return;
   const targetPage = navItem.dataset.workflowPage;
-  if (!targetPage) return;
+  if (!targetPage || (state.currentProjectId && targetPage === "model-chat")) return;
   state.workflowPage = targetPage;
   renderGrid();
 });
@@ -8466,6 +8574,15 @@ workflowModelChatContent?.addEventListener("keydown", event => {
   }
 });
 window.addEventListener("resize", positionModelChatReferencePanel);
+
+if (movieAgentEmbed) {
+  workflowModelChatContent?.addEventListener("click", event => {
+    const button = event.target.closest(".movie-agent-history-trigger");
+    if (!button) return;
+    const open = workflowModelChatContent.querySelector(".model-chat-layout").classList.toggle("is-history-open");
+    button.setAttribute("aria-expanded", String(open));
+  });
+}
 
 workflowModelChatContent?.addEventListener("click", (event) => {
   const target = event.target.closest("[data-model-chat-action], [data-model-chat-prompt]");
@@ -8657,20 +8774,53 @@ workflowModelChatContent?.addEventListener("click", (event) => {
   }
   if (action === "confirm-save-result") {
     const save = state.workflowModelChatSaveTarget;
-    const name = workflowModelChatContent?.querySelector("[data-model-chat-save-name]")?.value.trim();
-    const existing = workflowModelChatContent?.querySelector("[data-model-chat-save-existing]")?.value;
+    const nameInput = workflowModelChatContent?.querySelector("[data-model-chat-save-name]");
+    const existingSelect = workflowModelChatContent?.querySelector("[data-model-chat-save-existing]");
+    const projectSelect = workflowModelChatContent?.querySelector("[data-model-chat-save-project]");
     if (!save) return;
-    if (save.method === "existing" && !existing) {
-      window.alert("请选择要关联的已有资产");
+    if (save.source === "project" && !state.projects.some(project => String(project.id) === projectSelect?.value)) {
+      window.alert(state.projects.length ? "请选择目标项目" : "暂无可选项目，请先创建项目");
+      workflowModelChatContent?.querySelector("#model-chat-save-project-trigger")?.focus();
       return;
     }
-    if (save.method !== "existing" && !name) {
+    if (save.method === "existing" && !existingSelect?.value) {
+      window.alert("请选择要关联的已有资产");
+      workflowModelChatContent?.querySelector("#model-chat-save-existing-trigger")?.focus();
+      return;
+    }
+    if (save.method !== "existing" && !nameInput?.value.trim()) {
       window.alert("请填写资产名称");
+      nameInput?.focus();
+      return;
+    }
+    const assetName = save.method === "existing" ? existingSelect.selectedOptions[0]?.textContent : nameInput.value.trim();
+    if (save.source === "project") {
+      try {
+        const assets = readMovieAgentProjectAssets();
+        if (save.method === "existing") {
+          const asset = assets.find(item => item.id === existingSelect.value && String(item.projectId) === projectSelect.value && item.category === save.category);
+          if (!asset) {
+            window.alert("所选资产已不存在，请重新选择");
+            return;
+          }
+          asset.versions = [...(Array.isArray(asset.versions) ? asset.versions : []), save.src];
+          asset.src = save.src;
+          asset.updatedAt = Date.now();
+        } else {
+          assets.unshift({ id: `movie-agent-asset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, projectId: projectSelect.value, category: save.category, name: assetName, kind: save.type === "video" ? "video" : "image", src: save.src, createdAt: Date.now() });
+        }
+        saveMovieAgentProjectAssets(assets);
+      } catch {
+        window.alert("保存失败，请检查浏览器存储空间后重试");
+        return;
+      }
+    } else {
+      window.alert("该资产库暂未接入保存功能");
       return;
     }
     state.workflowModelChatSaveTarget = null;
-    window.alert(save.method === "existing" ? `已补充添加到“${existing}”` : `已保存“${name}”`);
     renderWorkflowModelChat();
+    window.alert(save.method === "existing" ? `已补充添加到“${assetName}”` : `已保存“${assetName}”至所选项目`);
     return;
   }
   if (action === "add-result-reference") {
@@ -8696,6 +8846,7 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     state.workflowModelChatSystemAssetSearch = "";
     state.workflowModelChatSystemAssetPreview = null;
     state.workflowModelChatSystemAssetSource = ["project", "team", "market"].includes(state.workflowModelChatSystemAssetSource) ? state.workflowModelChatSystemAssetSource : "project";
+    state.workflowModelChatSystemAssetProjectId = "";
     const sourceKey = state.workflowModelChatSystemAssetSource === "team" ? "project" : state.workflowModelChatSystemAssetSource;
     const categories = workflowReferenceCategories.filter((category) => (workflowReferenceCategoryTypes[sourceKey]?.[category] || []).some((item) => ["image", "video", "audio"].includes(item)));
     state.workflowModelChatSystemAssetCategory = categories.includes(state.workflowModelChatSystemAssetCategory) ? state.workflowModelChatSystemAssetCategory : categories[0];
@@ -8713,6 +8864,8 @@ workflowModelChatContent?.addEventListener("click", (event) => {
   }
   if (action === "set-system-source") {
     state.workflowModelChatSystemAssetSource = ["project", "team", "market"].includes(target.dataset.systemSource) ? target.dataset.systemSource : "project";
+    state.workflowModelChatSystemAssetProjectId = "";
+    state.workflowModelChatSystemAssetSelections = [];
     const sourceKey = state.workflowModelChatSystemAssetSource === "team" ? "project" : state.workflowModelChatSystemAssetSource;
     const categories = workflowReferenceCategories.filter((category) => (workflowReferenceCategoryTypes[sourceKey]?.[category] || []).some((item) => ["image", "video", "audio"].includes(item)));
     state.workflowModelChatSystemAssetCategory = categories.includes(state.workflowModelChatSystemAssetCategory) ? state.workflowModelChatSystemAssetCategory : categories[0];
@@ -8729,7 +8882,7 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     const isAudio = target.dataset.systemAssetType === "audio";
     if (isAudio) return;
     state.workflowModelChatSystemAssetPreview = {
-      src: workflowReferenceVisual("image", index),
+      src: state.workflowModelChatSystemAssetSource === "project" ? readMovieAgentProjectAssets().filter(asset => String(asset.projectId) === state.workflowModelChatSystemAssetProjectId && asset.category === state.workflowModelChatSystemAssetCategory && getModelChatInputConfig().types.includes(asset.kind))[index]?.src : workflowReferenceVisual("image", index),
       label: target.closest(".workflow-reference-asset-card")?.querySelector("strong")?.textContent.trim() || "素材预览",
     };
     renderWorkflowModelChat();
@@ -8745,16 +8898,21 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     const sourceKey = source === "team" ? "project" : source;
     const category = state.workflowModelChatSystemAssetCategory;
     const index = Number(target.dataset.systemAssetIndex || 0);
-    const kind = ["audio", "video"].includes(target.dataset.systemAssetType) ? target.dataset.systemAssetType : "image";
-    const label = workflowReferenceAssetName(sourceKey, category, index).replace(/^项目/, source === "team" ? "团队" : "项目");
-    const key = `${source}|${category}|${index}|${kind}`;
+    const projectId = state.workflowModelChatSystemAssetProjectId;
+    const projectAsset = source === "project" && projectId
+      ? readMovieAgentProjectAssets().filter(asset => String(asset.projectId) === projectId && asset.category === category && getModelChatInputConfig().types.includes(asset.kind))[index]
+      : null;
+    if (source === "project" && !projectAsset) return;
+    const kind = projectAsset?.kind || (["audio", "video"].includes(target.dataset.systemAssetType) ? target.dataset.systemAssetType : "image");
+    const label = projectAsset?.name || workflowReferenceAssetName(sourceKey, category, index).replace(/^项目/, source === "team" ? "团队" : "项目");
+    const key = projectAsset ? `project|${projectId}|${projectAsset.id}` : `${source}|${category}|${index}|${kind}`;
     const attachment = {
-      id: `system-attachment-${source}-${category}-${index}`,
+      id: projectAsset ? `system-attachment-${projectAsset.id}` : `system-attachment-${source}-${category}-${index}`,
       kind,
       label,
       fileName: label,
-      url: kind === "image" ? workflowReferenceVisual("image", index) : "",
-      duration: kind === "audio" ? "00:18" : kind === "video" ? "00:12" : "",
+      url: projectAsset?.src || (kind === "image" ? workflowReferenceVisual("image", index) : ""),
+      duration: projectAsset ? "" : kind === "audio" ? "00:18" : kind === "video" ? "00:12" : "",
       source: source === "team" ? "团队资产库" : workflowReferenceLibraryNames[source],
       key,
     };
@@ -8767,6 +8925,7 @@ workflowModelChatContent?.addEventListener("click", (event) => {
   }
   if (action === "confirm-system-assets") {
     const selections = state.workflowModelChatSystemAssetSelections || [];
+    if (!selections.length) return;
     const currentKeys = new Set(state.workflowModelChatAttachments.map((item) => item.key).filter(Boolean));
     const additions = selections.filter((item) => !currentKeys.has(item.key));
     addModelChatAttachments(additions, state.workflowModelChatUploadRole);
@@ -8994,6 +9153,12 @@ workflowModelChatContent?.addEventListener("click", (event) => {
     return;
   }
   if (action === "send") {
+    if (movieAgentEmbed && !DemoAuth.loggedIn()) {
+      const returnTo = window.parent === window ? location.href : window.parent.location.href;
+      DemoAuth.login(returnTo);
+      if (window.parent !== window) window.parent.location.href = new URL('./login.html', location.href).href;
+      return;
+    }
     const input = document.getElementById("model-chat-input");
     const text = input ? input.innerText.trim() : state.workflowModelChatDraft.trim();
     const chat = activeChat();
@@ -9079,6 +9244,21 @@ workflowModelChatContent?.addEventListener("focusout", (event) => {
 
 workflowModelChatContent?.addEventListener("change", async (event) => {
   clearModelChatErrors();
+  if (event.target.matches("[data-model-chat-system-project]")) {
+    state.workflowModelChatSystemAssetProjectId = event.target.value;
+    state.workflowModelChatSystemAssetSelections = [];
+    state.workflowModelChatSystemAssetSearch = "";
+    renderWorkflowModelChat();
+    return;
+  }
+  if (event.target.matches("[data-model-chat-save-project]")) {
+    if (state.workflowModelChatSaveTarget) {
+      state.workflowModelChatSaveTarget.projectId = event.target.value;
+      if (state.workflowModelChatSaveTarget.method === "existing") renderWorkflowModelChat();
+      else workflowModelChatContent.querySelector("#model-chat-save-project-trigger")?.classList.toggle("is-placeholder", !event.target.value);
+    }
+    return;
+  }
   if (event.target.matches("[data-model-chat-duration]")) {
     state.workflowModelChatVideoDuration = Number(event.target.value || 5);
     renderWorkflowModelChat();
@@ -9403,6 +9583,7 @@ workflowHomeView?.addEventListener("change", (event) => {
   }
   if (event.target?.matches?.("[data-workflow-video-param]")) {
     state.workflowVideoSettings[event.target.dataset.workflowVideoParam] = event.target.value;
+    if (event.target.dataset.workflowVideoParam === "mode") { state.workflowVideoDraftPrompt = workflowPromptEditorValue(workflowHomeView?.querySelector("[data-workflow-video-prompt]")); renderWorkflowStudio(); }
     return;
   }
   if (event.target === workflowEpisodeSelect) {
@@ -9597,9 +9778,8 @@ workflowHomeView?.addEventListener("drop", (event) => {
 });
 
 sidebar?.addEventListener("click", (event) => {
-  const openModeModal = event.target.closest("[data-open-mode-modal]");
-  if (openModeModal) {
-    if (state.currentProjectId) openProjectModeModal(state.currentProjectId);
+  if (event.target.closest("[data-project-sidebar-toggle]")) {
+    toggleProjectSidebar();
     return;
   }
   const canvasNav = event.target.closest("[data-canvas-nav]");
@@ -9651,6 +9831,10 @@ accountBackTrigger?.addEventListener("click", (event) => {
 });
 
 brandHomeTrigger?.addEventListener("click", () => {
+  if (document.body.classList.contains("project-home-active")) {
+    returnToNewHome();
+    return;
+  }
   document.querySelectorAll(".modal-backdrop.is-open").forEach((modal) => closeModal(modal));
   closeCanvasPopups();
   state.currentView = "home";
@@ -9925,7 +10109,7 @@ grid.addEventListener("click", (event) => {
   const card = event.target.closest("[data-card-id]");
   if (card && !state.batchMode) {
     if (state.currentView === "projects") {
-      openProjectModeModal(card.dataset.cardId);
+      enterProjectMode(card.dataset.cardId, "workflow");
       return;
     }
     if (state.currentView === "canvases") {
@@ -9962,8 +10146,7 @@ confirmCreateTrigger.addEventListener("click", () => {
     state.projects.unshift(nextProject);
     state.currentProjectId = nextProject.id;
     closeModal(createModal);
-    openProjectModeModal(nextProject.id);
-    renderGrid();
+    enterProjectMode(nextProject.id, "workflow");
     return;
   } else if (state.createMode === "project-edit") {
     const project = state.projects.find((item) => item.id === state.createTargetId);
@@ -9976,7 +10159,7 @@ confirmCreateTrigger.addEventListener("click", () => {
           id: `c${Date.now()}`,
           name,
           timestamp: DEFAULT_TIMESTAMP,
-          cover: DEFAULT_COVER,
+          cover: DEFAULT_CANVAS_COVER,
         }),
       );
     }
@@ -9989,11 +10172,6 @@ confirmCreateTrigger.addEventListener("click", () => {
   renderGrid();
 });
 
-projectModeModal?.addEventListener("click", (event) => {
-  const target = event.target.closest("[data-project-mode]");
-  if (!target || !state.projectModeTargetId) return;
-  enterProjectMode(state.projectModeTargetId, target.dataset.projectMode);
-});
 
 confirmDeleteTrigger.addEventListener("click", () => {
   if (state.shelfVideoTargetId) {
@@ -10400,6 +10578,11 @@ canvasStage.addEventListener("click", (event) => {
       renderCanvasDetail();
       return;
     }
+    if (action === "toggle-video-toolbox") {
+      state.canvasToolboxNodeId = state.canvasToolboxNodeId === nodeId ? null : nodeId;
+      renderCanvasDetail();
+      return;
+    }
     if (action === "reverse-prompt") openReversePromptConfirm(nodeId);
     if (action === "panorama") createPanoramaNode(nodeId);
     if (action === "wash-image") openWashImageConfirm(nodeId);
@@ -10444,6 +10627,13 @@ canvasStage.addEventListener("click", (event) => {
       createStoryToolNode(nodeId, "lightingCorrect");
       return;
     }
+    state.canvasToolboxNodeId = null;
+    renderCanvasDetail();
+    return;
+  }
+
+  const videoToolboxAction = event.target.closest("[data-video-toolbox-action]");
+  if (videoToolboxAction) {
     state.canvasToolboxNodeId = null;
     renderCanvasDetail();
     return;
@@ -10746,7 +10936,7 @@ document.addEventListener("click", (event) => {
       state.canvasContextMenu = null;
       shouldRenderCanvas = true;
     }
-    if (!event.target.closest(".canvas-toolbox-anchor") && state.canvasToolboxNodeId) {
+    if (!event.target.closest(".canvas-toolbox-anchor") && !event.target.closest(".canvas-video-toolbox-anchor") && state.canvasToolboxNodeId) {
       state.canvasToolboxNodeId = null;
       shouldRenderCanvas = true;
     }

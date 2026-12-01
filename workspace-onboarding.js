@@ -15,20 +15,32 @@
     try { return Boolean(localStorage.getItem(key(kind))); } catch (_) { return false; }
   };
   const visible = el => Boolean(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
-  const scene = () => visible(workflow) ? 'workflow' : visible(canvasView) && !canvasView.classList.contains('is-share-view') ? 'canvas' : null;
+  const scene = () => visible(workflow) && state.currentProjectId && state.workflowPage === 'quick' ? 'workflow' : visible(canvasView) && !canvasView.classList.contains('is-share-view') ? 'canvas' : null;
   const modalOpen = () => [...document.querySelectorAll('.modal-backdrop.is-open, .canvas-action-modal, .canvas-history-modal')].some(visible);
-  const replay = document.createElement('button');
-  replay.type = 'button';
-  replay.className = 'topbar-tour-trigger';
-  replay.hidden = true;
-  document.getElementById('recharge-center-trigger').before(replay);
+  const readProgress = kind => {
+    const total = kind === 'workflow' ? workflowSteps.length : 8;
+    try {
+      if (localStorage.getItem(key(kind)) === 'complete') return total;
+      return Math.max(0, Math.min(total, Number(localStorage.getItem(`${key(kind)}-progress`)) || 0));
+    } catch (_) { return 0; }
+  };
+  function recordProgress(kind, count) {
+    try { localStorage.setItem(`${key(kind)}-progress`, String(Math.max(readProgress(kind), count))); } catch (_) {}
+  }
+  const notify = () => window.dispatchEvent(new Event('workspace-onboarding-change'));
+  window.WorkspaceOnboarding = {
+    getState() {
+      const kind = scene();
+      return kind ? { kind, completed: readProgress(kind), total: kind === 'workflow' ? workflowSteps.length : 8 } : null;
+    },
+    start: () => start(scene()),
+  };
 
   const workflowSteps = [
     ['quick', '快捷创作', '第一次创作，可以从这里开始。按剧本分析、准备项目资产、生成整场多宫格关键帧、进入视频制作四步推进，并随时查看进度。'],
     ['script', '剧本分析', '在这里查看整理后的剧本、资产清单和分镜脚本，并准备分镜提示词，把故事拆解为可制作的镜头。'],
     ['assets', '项目资产库', '这里用于集中承接角色、服装、场景和道具等项目资产，为后续镜头制作提供参考。'],
     ['studio', '拍摄台', '按集、场和镜头进行关键帧生成、视频制作与配音配乐，并在时间线中组织片段。'],
-    ['model-chat', '模型对话广场', '通过对话进行文本创作、图片或视频生成。也可以上传素材作为参考，辅助你的创作。'],
     ['recycle', '生成历史', '在这里查找之前生成的图片、视频和音频，进行预览和下载。现在可以从快捷创作开始。'],
   ];
   const tour = window.driver.js.driver({
@@ -57,7 +69,7 @@
     if (!session) return null;
     if (session.kind === 'workflow') {
       const [id, title, text] = workflowSteps[session.index];
-      return { target: workflow.querySelector(`[data-workflow-page="${id}"]`), title, text, next: session.index === 5 ? '开始创作' : '下一步', total: 6, side: 'right', interactive: false };
+      return { target: workflow.querySelector(`[data-workflow-page="${id}"]`), title, text, next: session.index === workflowSteps.length - 1 ? '开始创作' : '下一步', total: workflowSteps.length, side: 'right', interactive: false };
     }
     const node = canvasStage.querySelector(`.canvas-image-node[data-node-id="${session.nodeId}"]`);
     const steps = [
@@ -89,19 +101,23 @@
     if (!session) return;
     seen.add(session.kind);
     try { localStorage.setItem(key(session.kind), status); } catch (_) { /* Optional persistence. */ }
+    if (status === 'complete') recordProgress(session.kind, currentStep().total);
     stop();
+    notify();
     schedule();
   }
   function next() {
     if (!session) return;
     if (session.index === currentStep().total - 1) { finish('complete'); return; }
     if (session.kind === 'canvas' && session.index === 6 && !addConnectedText()) return;
+    recordProgress(session.kind, session.index + 1);
     session.index++;
     show();
   }
   function show() {
     const item = currentStep();
     if (!item || !visible(item.target)) return;
+    recordProgress(session.kind, session.index);
     if (renderedTarget === item.target && renderedStep === session.index && tour.isActive()) return;
     renderedTarget = item.target;
     renderedStep = session.index;
@@ -114,7 +130,7 @@
       nextBtnText: item.next || '下一步', prevBtnText: '上一步',
       onNextClick: next, onPrevClick: () => { if (session && session.index > 0) { session.index--; show(); } }, onCloseClick: () => finish('skipped'),
     }});
-    replay.hidden = true;
+    notify();
   }
   function sync() {
     frame = 0;
@@ -124,9 +140,7 @@
     const kind = scene();
     if (session && (kind !== session.kind || location.hash !== session.route)) stop();
     const blocked = modalOpen();
-    replay.hidden = !kind || Boolean(session) || blocked || document.body.classList.contains('driver-active');
-    replay.textContent = '新手引导';
-    replay.setAttribute('aria-label', '新手引导');
+    notify();
     if (!session) {
       if (kind && !isSeen(kind) && !blocked) start(kind);
       return;
@@ -187,7 +201,6 @@
   const observer = new MutationObserver(schedule);
   [workflow, canvasView, document.body, ...document.querySelectorAll('.modal-backdrop')].forEach(el => observer.observe(el, { attributes: true, attributeFilter: ['class'] }));
   observer.observe(canvasStage, { childList: true, subtree: true });
-  replay.addEventListener('click', () => start(scene()));
   window.addEventListener('hashchange', schedule);
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && session) finish('skipped'); });
   schedule();
