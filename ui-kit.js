@@ -9,6 +9,9 @@
   $('#kit-swatches').innerHTML=swatches.map(([label,key])=>`<div class="kit-swatch"><div style="background:var(${key})"></div><strong>${label}</strong><code>${tokens.getPropertyValue(key).trim().toUpperCase()}</code></div>`).join('');
   function renderProfile(){ $('#kit-profile-stage').innerHTML=AccountUI.profile(demoProfile); }
   renderProfile();
+  const securityPreview=createAccountSecurityPreview({onChange:renderSecurityPreview,onNotify:notify});
+  function renderSecurityPreview(){const root=$('#kit-security-stage');root.innerHTML=securityPreview.card();securityPreview.connect(root.querySelector('.as-security-card'));}
+  renderSecurityPreview();
   let walletPreviewVisible=true;
   function renderWalletSummary(){document.getElementById('kit-wallet-stage').innerHTML=AccountUI.walletSummary(demoProfile,{total:28000,available:28000},walletPreviewVisible);}
   renderWalletSummary();

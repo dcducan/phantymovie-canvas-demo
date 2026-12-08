@@ -41,6 +41,12 @@
 | 长规则 / 明细抽屉 | `ac-watermark-dialog` / `ac-consumption-drawer` | AI 水印、我的消耗、团队消耗和调拨 |
 | 未接入 API | `ac-api-unavailable` | 我的消耗明细；开通状态由本地预览开关控制 |
 | 头像菜单 / 资料 | `avatar-panel` / `AccountUI.profile(profile)` | 产品和组件目录使用同一菜单 DOM 与资料模板 |
+| 账号与安全 | `AccountUI.securitySummary(profile, options)` | 主账号联系方式/密码状态与子账号账号/团队；产品和目录同源 |
+
+账号修改复用原有格式校验、验证身份、更换说明勾选和一年冷却规则，主账号统一由安全预览控制器 `open('account')` 处理；子账号继续使用原弹窗。`loginAccount` 与 `accountNextChange` 在产品隔离会话中保存，刷新保留；初始化兼容原资料中已修改的 `account/accountNextChange`。联系方式绑定/换绑只写入对应 phone/email 和预览场景，不写 loginAccount，无论原账号是否自定义均保持不变；六种预览切换保留已自定义账号及冷却；组件目录共用流程但不保存产品状态。未接入真实登录账号修改，也不联动独立 `DemoAuth` 登录演示。
+
+账号安全控制器 `createAccountSecurityPreview({initial, storageKey, onChange, onNotify})` 位于 `account-security.js`，暴露 `card()`、`connect(root)`、`open(kind)`、`getState()`、`close()`。产品通过 `getAccountSecurityPreview()` 使用 `sessionStorage` 的 `phanty-main-security-preview-v1` 隔离模拟状态；组件目录不传存储键，状态仅在目录页面内存中，不覆盖产品资料。预览状态下拉复用 `AccountUI.select`，安全弹窗复用 `AccountUI.dialog`、`au-field`、`au-code-field`、`au-password`、主次按钮。验证码状态关联目标、5分钟有效、60秒重发；切换验证方式或改变目标清除验证码。演示密码仅保存随机盐 PBKDF2 哈希，不保存明文；模拟设置/修改只影响账号安全预览状态，不写入正式凭证或登录服务。新旧首页头像菜单读取同一预览状态以同步联系信息与密码提示；页面不显示假验证码及密码。
+
 
 ## 设计变量
 

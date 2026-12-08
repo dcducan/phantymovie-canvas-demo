@@ -7,7 +7,7 @@ const accountTaskGroups = [
   { name: "快速成片", tasks: [["quicktext", "快速成片 · 文本", "CHAT"], ["quickimage", "快速成片 · 生图", "图像"], ["quickvideo", "快速成片 · 视频", "视频"]] },
 ];
 const accountModelOptions = { LLM: ["Gemini 3.1 Pro", "Gemini 3.1 Flash Lite", "Doubao 2.0 Pro", "Kimi 3"], CHAT: ["GPT-5.4", "Gemini 3.1 Pro"], 图像: ["Phan Nano Image 3", "Phan Image 2", "Seedream 4.0"], 视频: ["Seedance 2.0", "Kling 2.1", "Runway Gen-4"] };
-const accountDefaults = { nickname: "Sunny", account: "sunny_0000", phone: "13800000000", membership: "个人标准版", membershipExpiresAt: "2026-12-15", credits: 2000, enterpriseDiscount: true, team: "Sunny 的创作团队", prefix: "", avatar: "./assets/images/avatar-sunny.jpg", watermark: true, preferences: {} };
+const accountDefaults = { nickname: "Sunny", account: "sunny_0000", phone: "13800000000", email: "", membership: "个人标准版", membershipExpiresAt: "2026-12-15", credits: 2000, enterpriseDiscount: true, team: "Sunny 的创作团队", prefix: "", avatar: "./assets/images/avatar-sunny.jpg", watermark: true, preferences: {} };
 let accountProfile;
 try { accountProfile = { ...accountDefaults, ...(accountIsSub ? { account: "phanthymovie-003@phantymovie.com", team: "testdc-enterprise 的团队" } : {}), ...JSON.parse(localStorage.getItem(ACCOUNT_SETTINGS_KEY) || "{}") }; } catch { accountProfile = { ...accountDefaults, ...(accountIsSub ? { account: "phanthymovie-003@phantymovie.com", team: "testdc-enterprise 的团队" } : {}) }; }
 // Migrate only the known mock phone; actual masked values cannot be reconstructed.
@@ -61,16 +61,18 @@ function renderAccountSettings() {
   root.innerHTML = `<header class="as-page-heading"><div><h1>账号设置</h1></div></header>
   <div class="as-layout"><aside class="as-profile-column">
     ${AccountUI.profile(accountProfile)}
-    <section class="as-card"><div class="as-card-heading"><h2>账号与安全</h2></div><div class="as-detail-row"><span>账号</span><div><strong>${accountEscape(accountProfile.account)}</strong></div><button data-account-action="copy">复制</button><button data-account-edit="account">修改</button></div>${accountIsSub ? `<div class="as-detail-row"><span>所属团队</span><strong>${accountEscape(accountProfile.team)}</strong></div>` : `<div class="as-detail-row"><span>手机号</span><strong>${accountEscape(accountProfile.phone)}</strong><button data-account-action="phone">换绑</button></div>`}<div class="as-detail-row"><span>登录密码</span><strong>已设置</strong><button data-account-action="password">修改</button></div></section>
+    ${accountIsSub ? AccountUI.securitySummary({...accountProfile,passwordSet:true},{isSub:true}) : getAccountSecurityPreview().card()}
 
   </aside><section class="as-card as-preferences"><div class="as-card-heading"><div><h2>创作偏好</h2><p>为每类创作任务选择默认模型，未设置则跟随系统全局默认</p></div></div><div class="as-pref-controls"><div class="as-tabs" role="tablist" aria-label="创作任务分类">${["全部", ...accountTaskGroups.map(g => g.name)].map(name => `<button role="tab" aria-selected="${accountCategory === name}" class="${accountCategory === name ? "is-active" : ""}" data-account-category="${name}">${name}</button>`).join("")}</div><input id="as-search" type="search" placeholder="搜索任务" aria-label="搜索创作任务" value="${accountEscape(accountSearch)}" /></div><div class="as-pref-table-head"><span>创作任务</span><span>默认模型</span></div><div id="account-preference-rows"></div><footer class="as-save-bar"><span id="as-save-status" role="status"></span><div><button class="as-reset" data-account-action="reset">恢复默认</button><button class="as-secondary" id="as-discard-preferences" data-account-action="discard">取消更改</button><button class="as-primary" id="as-save-preferences" data-account-action="save">保存偏好</button></div></footer></section></div><input type="file" accept="image/png,image/jpeg,image/webp" id="as-avatar-upload" hidden />`;
   renderAccountPreferenceRows();
+  if (!accountIsSub) { getAccountSecurityPreview().connect(root.querySelector('.as-security-card')); syncAccountSecurityMenu(); }
+  else root.querySelector('[data-account-security-action="password"]')?.addEventListener('click', () => openAccountSecurityDialog('password'));
 }
 function accountSettingsDialogIcon(kind) {
   return AccountUI.icon(kind,'au-dialog-title-icon');
 }
 function openAccountDialog(field) {
-  if (["account", "phone", "password"].includes(field)) { openAccountSecurityDialog(field); return; }
+  if (["account", "phone", "email", "password"].includes(field)) { openAccountSecurityDialog(field); return; }
   document.getElementById("as-dialog")?.remove();
   const titles = { nickname: "修改昵称", account: "修改账号", team: "修改团队名称", prefix: "修改成员账号前缀", phone: "换绑手机号", password: "修改登录密码", teamInfo: "团队详情" };
   const dialog = document.createElement("dialog"); dialog.id = "as-dialog"; dialog.className = "as-dialog as-dialog-refined au-compact-dialog"; dialog.setAttribute("aria-label", titles[field]);

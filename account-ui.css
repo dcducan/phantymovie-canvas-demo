@@ -25,7 +25,7 @@
 .as-profile-column {padding:0 24px;}.as-preferences {padding:24px 24px 0;}.as-card{padding-top:24px;padding-bottom:24px;}
 .wl-balance,.wl-login,.au-card {padding:24px;}.wl-balance:after{display:none;}
 :is(.as-card,.wl-section-heading) h2,.au-section-title {font-size:var(--au-section);font-weight:600;color:var(--au-text);margin:0;}
-.as-detail-row {font-size:14px;}.as-detail-row>span:first-child,.wl-login dt {color:var(--au-muted);}
+.as-detail-row {font-size:14px;}.as-security-heading{flex-wrap:wrap;gap:12px}.as-security-heading .as-security-preview{width:190px;max-width:100%;margin-left:auto}.as-security-card .as-detail-row>strong{min-width:0;overflow-wrap:anywhere}.as-detail-row>span:first-child,.wl-login dt {color:var(--au-muted);}
 .as-detail-row>button,.as-card-heading>button,.wl-text-button {font-size:14px;color:var(--au-accent);}
 .as-detail-row small,.as-preferences .as-card-heading p,.as-form-field>label,.as-dialog-label,.as-dialog-refined .as-dialog-description {font-size:12px;line-height:1.7;color:var(--au-secondary);}
 .au-button,.as-primary,.as-dialog.as-dialog-refined .as-primary,.wl-recharge,.creator-publish-button {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--au-control-height);padding:8px 18px;border:1px solid transparent;border-radius:var(--au-control-radius);font-size:14px;font-weight:500;line-height:22px;background:var(--au-accent);color:var(--au-ink);box-shadow:none;cursor:pointer;}

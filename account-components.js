@@ -5,6 +5,7 @@ const AccountUI = (() => {
     nickname:'<path d="m4 16 1 4 4-1L20 8l-5-5Z"/><path d="m12 6 5 5"/>',
     account:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>',
     phone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/>',
+    email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
     password:'<rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v3"/>',
     team:'<circle cx="9" cy="7" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6m2 4a6 6 0 0 1 4 6"/>',
     prefix:'<path d="M9 3 7 21M17 3l-2 18M3 9h18M2 15h18"/>',
@@ -82,6 +83,10 @@ const AccountUI = (() => {
       <div class="as-detail-row"><span>昵称</span><strong>${escape(profile.nickname)}</strong><button data-account-edit="nickname">修改</button></div>
       <div class="as-detail-row as-profile-credits"><span>星钻余额</span><strong>${Number(profile.credits ?? 2000).toLocaleString('zh-CN')}</strong></div>
     </section>`;}
+  function securitySummary(profile, {isSub=false, previewLabel='预览状态'}={}) {
+    const row = (kind, label) => `<div class="as-detail-row"><span>${label}</span><strong>${escape(profile[kind] || '未绑定')}</strong><button type="button" data-account-security-action="${kind}">${profile[kind] ? '换绑' : '绑定'}</button></div>`;
+    return `<section class="as-card as-security-card"><div class="as-card-heading as-security-heading"><h2>账号与安全</h2>${isSub?'':`<button type="button" class="as-model-trigger as-security-preview" data-security-preview aria-label="预览账号安全状态" aria-haspopup="listbox" aria-expanded="false"><span>${escape(previewLabel)}</span><span aria-hidden="true">⌄</span></button>`}</div>${isSub?`<div class="as-detail-row"><span>账号</span><strong>${escape(profile.account)}</strong><button type="button" data-account-action="copy">复制</button><button type="button" data-account-edit="account">修改</button></div><div class="as-detail-row"><span>所属团队</span><strong>${escape(profile.team)}</strong></div>`:`<div class="as-detail-row"><span>账号</span><strong>${escape(profile.loginAccount || profile.phone || profile.email || '未设置')}</strong><button type="button" data-account-security-action="account">修改</button></div>`+row('phone','手机号')+row('email','邮箱')}<div class="as-detail-row"><span>登录密码</span><strong>${profile.passwordSet?'已设置':'未设置'}</strong><button type="button" data-account-security-action="password">${profile.passwordSet?'修改':'设置'}</button></div></section>`;
+  }
   function walletSummary(profile, summary, visible=true) {
     const amount=value=>visible?Number(value).toLocaleString('zh-CN'):'••••';
     const badge=profile.enterpriseDiscount===true?`<span class="wl-enterprise-label">${icon('enterprise')}企业级折扣</span>`:'';
@@ -102,5 +107,5 @@ const AccountUI = (() => {
       let opened;trigger.onclick=()=>{if(opened){opened.close();return;}opened=select({trigger,id:`${native.id}-menu`,value:native.value,options:[...native.options].filter(option=>!option.disabled).map(option=>({value:option.value,label:option.textContent})),onSelect:value=>{native.value=value;native.dispatchEvent(new Event('change',{bubbles:true}));trigger.focus({preventScroll:true});},onClose:()=>opened=null});};
     });
   }
-  return {escape,icon,dialog,select,multiSelect,togglePassword,profile,walletSummary,enhanceSelects,nextMemberAccount};
+  return {escape,icon,dialog,select,multiSelect,togglePassword,profile,securitySummary,walletSummary,enhanceSelects,nextMemberAccount};
 })();

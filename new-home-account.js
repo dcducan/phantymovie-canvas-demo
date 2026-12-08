@@ -6,22 +6,22 @@
   let panel;
   let dismissedNotice = false;
   const isSub = () => sessionStorage.getItem('phanty-account-view') === 'sub';
-  const stored = key => { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch { return {}; } };
+  const stored = (key, storage = localStorage) => { try { return JSON.parse(storage.getItem(key) || '{}'); } catch { return {}; } };
   const number = value => Number.isFinite(Number(value)) ? Number(value).toLocaleString() : '0';
   function sync() {
     if (!panel) return;
     const sub = isSub();
-    const profile = stored(sub ? 'phanty-sub-account-settings-v1' : 'phanty-account-settings-v1');
+    const profile = {...stored(sub ? 'phanty-sub-account-settings-v1' : 'phanty-account-settings-v1'), ...(!sub ? stored('phanty-main-security-preview-v1', sessionStorage) : {})};
     const team = stored('phanty-team-preview-v1');
     const avatar = typeof profile.avatar === 'string' && profile.avatar ? profile.avatar : './assets/images/avatar-sunny.jpg';
     trigger.querySelector('img').src = avatar;
     panel.querySelector('.avatar-profile img').src = avatar;
     panel.querySelector('.avatar-profile img').alt = profile.nickname || 'Sunny';
     panel.querySelector('.avatar-name-row strong').textContent = profile.nickname || 'Sunny';
-    panel.querySelector('.avatar-profile > div > span').textContent = sub ? (profile.account || 'phanthymovie-003@phantymovie.com') : (profile.phone || '13800000000').replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
+    panel.querySelector('.avatar-profile > div > span').textContent = sub ? (profile.account || 'phanthymovie-003@phantymovie.com') : (profile.phone || profile.email || '13800000000').replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
     panel.querySelector('.avatar-stat-card strong').textContent = profile.membership || '个人标准版';
     panel.querySelector('.avatar-enterprise-badge').hidden = sub || profile.enterpriseDiscount === false;
-    panel.querySelector('.avatar-notice').hidden = sub || dismissedNotice;
+    panel.querySelector('.avatar-notice').hidden = sub || dismissedNotice || profile.passwordSet === true;
     panel.querySelectorAll('.avatar-view-switch button').forEach(button => button.setAttribute('aria-pressed', String((button.dataset.view === 'sub') === sub)));
     const balances = panel.querySelectorAll('.avatar-balance-card > div');
     if (sub) {
