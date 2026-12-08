@@ -3751,6 +3751,26 @@ const readModelChatFile = file => new Promise(resolve => {
 
 const movieAgentEmbed = document.documentElement.classList.contains("movie-agent-embed");
 
+// Home entries show an empty conversation without deleting history or drafts.
+if (movieAgentEmbed) window.MovieAgent = {
+  showHome() {
+    const chat = state.workflowModelChats.find(item => item.id === state.workflowModelChatId);
+    const draft = document.getElementById("model-chat-input")?.innerText || state.workflowModelChatDraft;
+    if (chat?.messages?.length || draft.trim() || state.workflowModelChatAttachments.length || state.workflowModelChatPendingUploads) {
+      workflowModelChatContent?.querySelector('[data-model-chat-action="new"]')?.click();
+    } else {
+      state.workflowModelPickerOpen = false;
+      state.workflowModelChatMenuId = null;
+      state.workflowModelChatUploadMenuOpen = false;
+      state.workflowModelChatMentionOpen = false;
+      state.workflowModelChatReferencesPinned = false;
+      state.workflowModelChatReferencesOpen = false;
+      clearModelChatErrors();
+      renderWorkflowModelChat();
+    }
+  }
+};
+
 const modelChatOutputSource = (kind, index) => {
   const covers = kind === "video"
     ? ["canvas-chase-sequence.jpg", "project-neon-tokyo.jpg"]

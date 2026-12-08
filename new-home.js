@@ -360,9 +360,17 @@
     }
     capabilityDialog.showModal();
   }
-  document.querySelector('.campaign-strip-cta').addEventListener('click', () => {
-    window.location.hash = '/movie-agent';
-  });
+  function showMovieAgentHome() {
+    document.querySelector('#movie-agent-frame').contentWindow?.MovieAgent?.showHome();
+  }
+  function enterMovieAgentHome(event) {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    event?.preventDefault();
+    if (location.hash === '#/movie-agent') showMovieAgentHome();
+    else location.hash = '/movie-agent';
+  }
+  document.querySelector('.campaign-strip-cta').addEventListener('click', enterMovieAgentHome);
+  document.querySelector('.promotion-copy a').addEventListener('click', enterMovieAgentHome);
   capabilityDialog.querySelector('.capability-dialog-close').addEventListener('click', () => capabilityDialog.close());
   capabilityDialog.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.preventDefault(); capabilityDialog.close(); }
@@ -1038,7 +1046,9 @@
     }
     document.title = isAgent ? 'Movie Agent · PhanthyMovie' : isAuto ? '一键成片 · PhanthyMovie' : isProjects ? '我的项目 · PhanthyMovie' : isTeam ? '团队资产库 · PhanthyMovie' : isMaterials ? '素材广场 · PhanthyMovie' : 'PhanthyMovie · 新首页预览';
     if (isAgent && !agentFrame.hasAttribute('src')) {
-      agentFrame.src = './index.html?embed=movie-agent#/movie-agent';
+      agentFrame.src = './index.html?embed=movie-agent&v=agent-home-1#/movie-agent';
+    } else if (isAgent && previousView !== 'agent') {
+      showMovieAgentHome();
     }
     window.scrollTo(0, view === 'home' ? homeScroll : 0);
     previousView = view;
@@ -1108,6 +1118,7 @@
   autoButton.addEventListener('click', () => { location.hash = '/auto-movie'; });
   capabilityGrid.querySelector('[data-home-view="auto"]').addEventListener('click', () => { location.hash = '/auto-movie'; });
   agentFrame.addEventListener('load', () => {
+    if (location.hash === '#/movie-agent') showMovieAgentHome();
     agentView.classList.add('is-loaded');
     try {
       agentFrame.contentDocument.addEventListener('pointermove', event => {
@@ -1119,7 +1130,7 @@
       agentFrame.contentDocument.addEventListener('pointerleave', hideDotLight);
     } catch { hideDotLight(); }
   });
-  agentButton.addEventListener('click', () => { location.hash = '/movie-agent'; });
+  agentButton.addEventListener('click', enterMovieAgentHome);
   homeLink.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
