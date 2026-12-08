@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PhanthyMovie · 新首页预览</title>
-  <link rel="stylesheet" href="./new-home.css?v=mode-button-radius-1" />
+  <link rel="stylesheet" href="./new-home.css?v=phai-campaign-fixed-4" />
   <link rel="stylesheet" href="./notification-center.css?v=system-accent-1" />
   <link rel="stylesheet" href="./account-ui.css?v=28" />
   <link rel="stylesheet" href="./account-components.css?v=21" />
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./my-projects.css?v=batch-selection-3" />
   <script src="./account-components.js?v=7" defer></script>
   <script src="./demo-auth.js?v=demo-auth-2" defer></script>
-  <script src="./new-home.js?v=help-icons-7" defer></script>
+  <script src="./new-home.js?v=phai-campaign-2" defer></script>
   <script src="./notification-center.js?v=1" defer></script>
   <script src="./new-home-account.js?v=demo-auth-2" defer></script>
   <link rel="stylesheet" href="./team-library.css?v=page-audit-9" />
@@ -27,6 +27,18 @@
   <link rel="stylesheet" href="./team-character-voices.css?v=voice-player-row-6" />
 </head>
 <body class="new-home-preview">
+  <aside class="campaign-strip" id="campaign-strip" aria-label="活动宣传">
+    <p class="campaign-strip-message"><strong>Phai-M1 免费体验活动</strong><span>范式自研视频模型，限时免费体验</span></p>
+    <div class="campaign-countdown" role="timer" aria-label="活动剩余时间">
+      <span class="campaign-countdown-label" aria-hidden="true">距结束</span>
+      <span class="campaign-countdown-unit"><span class="campaign-countdown-number" data-countdown="days">100</span><span>天</span></span>
+      <span class="campaign-countdown-unit"><span class="campaign-countdown-number" data-countdown="hours">00</span><span>时</span></span>
+      <span class="campaign-countdown-unit"><span class="campaign-countdown-number" data-countdown="minutes">00</span><span>分</span></span>
+      <span class="campaign-countdown-unit"><span class="campaign-countdown-number" data-countdown="seconds">00</span><span>秒</span></span>
+    </div>
+    <button class="campaign-strip-cta" type="button">立即体验</button>
+    <button class="campaign-strip-close" type="button" aria-label="关闭活动宣传条" title="关闭活动宣传条">×</button>
+  </aside>
   <div class="home-decoration" aria-hidden="true">
     <div class="dot-pattern"></div>
     <div class="dot-shimmer"></div>
@@ -164,7 +176,7 @@
       <article class="promotion">
         <div class="promo-images" aria-hidden="true"><img src="./assets/new-home/promo-base.png" alt="" /><img src="./assets/new-home/promo-middle.png" alt="" /><img class="temple" src="./assets/new-home/promo-temple.png" alt="" /></div>
         <div class="promo-shade"></div>
-        <div class="promotion-copy"><h2>视频生成限时福利</h2><p>Phai - M1 限时免费</p><button data-entry="视频生成限时福利">立即参加</button></div>
+        <div class="promotion-copy"><h2>Phai - M1免费体验中</h2><p>范式自研Phai-M1视频模型免费开放使用</p><a href="./new-home.html#/movie-agent">立即体验</a></div>
       </article>
       <div class="capability-grid" id="capability-grid"></div>
     </section>
@@ -361,6 +373,11 @@
     <div class="dialog-footer"><button type="button" class="home-ui-button is-secondary" data-cancel-voice-delete>取消</button><button type="button" id="character-voice-delete-confirm" class="home-ui-button is-primary">删除声音</button></div>
   </dialog>
   <dialog id="home-dialog" class="home-ui-dialog"><div class="dialog-heading"><h2 id="dialog-title"></h2><button class="close-dialog" aria-label="关闭">×</button></div><div id="dialog-content"></div><div class="dialog-footer"><button class="close-dialog home-ui-button is-secondary">关闭</button></div></dialog>
+  <dialog id="capability-dialog" class="capability-dialog" aria-labelledby="capability-dialog-title" aria-describedby="capability-dialog-description">
+    <div class="capability-dialog-artwork" id="capability-dialog-artwork" aria-hidden="true"></div>
+    <button class="capability-dialog-close" type="button" aria-label="关闭介绍弹窗">×</button>
+    <div class="capability-dialog-copy"><h2 id="capability-dialog-title"></h2><p><span id="capability-dialog-description"></span></p><span class="capability-dialog-note">具体折扣与活动入口待确认</span></div>
+  </dialog>
   <link rel="stylesheet" href="./header-help.css?v=unified-menu-1" />
   <script src="./header-help.js?v=icons-2" defer></script>
 </body>

@@ -21,6 +21,61 @@
   const dotLight = document.querySelector('.dot-shimmer');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const countdown = document.querySelector('#campaign-strip .campaign-countdown');
+  const countdownStart = 100 * 24 * 60 * 60 * 1000;
+  let countdownEnd = Number(sessionStorage.getItem('campaign-countdown-end'));
+  if (!Number.isFinite(countdownEnd) || countdownEnd <= Date.now()) {
+    countdownEnd = Date.now() + countdownStart;
+    sessionStorage.setItem('campaign-countdown-end', String(countdownEnd));
+  }
+  const countdownFields = Object.fromEntries(
+    [...countdown.querySelectorAll('[data-countdown]')].map(field => [field.dataset.countdown, field])
+  );
+  function makeCountdownHalf(value, side, animated = false) {
+    const half = document.createElement('span');
+    half.className = `campaign-flip-half is-${side}${animated ? ' is-animated' : ''}`;
+    half.setAttribute('aria-hidden', 'true');
+    const digit = document.createElement('span');
+    digit.textContent = value;
+    half.append(digit);
+    return half;
+  }
+  function setCountdownValue(field, value) {
+    if (field.dataset.value === value) return;
+    const previous = field.dataset.value;
+    field.dataset.value = value;
+    field.setAttribute('aria-label', value);
+    if (!previous || reducedMotion.matches) {
+      field.replaceChildren(makeCountdownHalf(value, 'top'), makeCountdownHalf(value, 'bottom'));
+      return;
+    }
+    field.replaceChildren(
+      makeCountdownHalf(value, 'top'),
+      makeCountdownHalf(previous, 'bottom'),
+      makeCountdownHalf(previous, 'top', true),
+      makeCountdownHalf(value, 'bottom', true)
+    );
+    clearTimeout(field.flipTimeout);
+    field.flipTimeout = setTimeout(() => {
+      if (field.dataset.value === value) field.replaceChildren(makeCountdownHalf(value, 'top'), makeCountdownHalf(value, 'bottom'));
+    }, 650);
+  }
+  function updateCampaignCountdown() {
+    const remaining = Math.max(0, Math.ceil((countdownEnd - Date.now()) / 1000));
+    const values = {
+      days: Math.floor(remaining / 86400),
+      hours: Math.floor((remaining % 86400) / 3600),
+      minutes: Math.floor((remaining % 3600) / 60),
+      seconds: remaining % 60
+    };
+    for (const [unit, field] of Object.entries(countdownFields)) {
+      setCountdownValue(field, String(values[unit]).padStart(2, '0'));
+    }
+    countdown.setAttribute('aria-label', `活动剩余 ${values.days} 天 ${values.hours} 小时 ${values.minutes} 分 ${values.seconds} 秒`);
+    if (remaining === 0) clearInterval(countdownInterval);
+  }
+  const countdownInterval = setInterval(updateCampaignCountdown, 1000);
+  updateCampaignCountdown();
   let lightFrame = 0;
   let pointerInside = false;
   let pointerClientX = 0;
@@ -226,15 +281,97 @@
   window.addEventListener('resize', () => closePicker());
   window.addEventListener('scroll', () => closePicker(), { passive: true });
   const capabilities = [
-    ['3D 导演台', '画布·分镜与调度', []],
-    ['AI 艺术创作', '一段简单的描述文案', ['art']],
-    ['720 全景', '一段简单的描述文案', ['panorama']],
-    ['剧本创作', '一段简单的描述文案', ['art', 'script']],
-    ['音色修改', '一段简单的描述文案', ['art', 'voice']],
-    ['电影创作', '一段简单的描述文案', ['art', 'film']],
+    ['限时折扣活动', '平台上线后开启，敬请期待', ['art'], '限时折扣活动'],
+    ['一键成片', '从剧本开启批量创作', ['art', 'script'], 'auto'],
+    ['3D导演台', '预演机位与角色走位', [], '3D导演台'],
+    ['时间线剪辑', '在工作流中掌控画面节奏', ['art', 'film'], '时间线剪辑'],
+    ['超分模型免费上新', '先低清，后超分，更省成本', ['panorama'], '超分模型'],
+    ['画面精准调控', '多种工具配合，让创作更可控', ['art', 'voice'], '画面调整'],
   ];
   const image = (name, cls = '') => `<img class="${cls}" src="${asset(name + '.png')}" alt="" />`;
-  document.querySelector('#capability-grid').innerHTML = capabilities.map(([title, description, layers]) => `<button class="capability" data-entry="${title}"><span class="capability-images" aria-hidden="true">${image('director', 'director-base')}${layers.map(name => image(name, name === 'film' ? 'film-image' : '')).join('')}</span><strong>${title}</strong><small>${description}</small></button>`).join('');
+  const capabilityGrid = document.querySelector('#capability-grid');
+  const capabilityDialog = document.querySelector('#capability-dialog');
+  const capabilityDialogArtwork = document.querySelector('#capability-dialog-artwork');
+  const capabilityDialogTitle = document.querySelector('#capability-dialog-title');
+  const capabilityDialogDescription = document.querySelector('#capability-dialog-description');
+  capabilities.forEach(([title, description, layers, entry]) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'capability';
+    card.dataset[entry === 'auto' ? 'homeView' : 'entry'] = entry;
+    const artwork = document.createElement('span');
+    artwork.className = 'capability-images';
+    artwork.setAttribute('aria-hidden', 'true');
+    const base = document.createElement('img');
+    base.className = 'director-base';
+    base.src = asset('director.png');
+    base.alt = '';
+    artwork.append(base);
+    layers.forEach(layer => {
+      const overlay = document.createElement('img');
+      overlay.className = layer === 'film' ? 'film-image' : '';
+      overlay.src = asset(`${layer}.png`);
+      overlay.alt = '';
+      artwork.append(overlay);
+    });
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const caption = document.createElement('small');
+    caption.textContent = description;
+    card.append(artwork, heading, caption);
+    capabilityGrid.append(card);
+  });
+  capabilityGrid.addEventListener('click', event => {
+    const card = event.target.closest('.capability');
+    if (!card || card.dataset.homeView) return;
+    event.stopPropagation();
+    if (card.dataset.entry === '限时折扣活动') return;
+    openCapabilityDialog(card);
+  });
+  function openCapabilityDialog(card) {
+    const title = card.querySelector('strong').textContent;
+    const description = card.querySelector('small').textContent;
+    capabilityDialogTitle.textContent = title;
+    capabilityDialogDescription.textContent = card.dataset.entry === '3D导演台'
+      ? '在三维场景中布置机位、调整镜头角度与角色走位，提前预演每个镜头的画面效果。前往画布体验3D导演台效果。'
+      : card.dataset.entry === '时间线剪辑'
+        ? '在工作流的关键帧制作、视频制作和配音环节，通过对应的时间线安排内容与时长，调整镜头衔接和声音节奏，让画面与声音更好地配合。'
+        : card.dataset.entry === '超分模型'
+          ? '先生成低清晰度视频，确认画面和节奏后，再使用新上线的免费超分模型提升清晰度。减少高画质反复生成的开销，让创作成本更可控。'
+          : card.dataset.entry === '画面调整'
+            ? '借助工具箱中的各类工具，按需调整构图、光影、色彩与局部细节，逐步打磨每个镜头。让画面风格更统一，也更贴近你的创作想法。'
+            : description;
+    capabilityDialog.classList.toggle('is-offer', card.dataset.entry === '限时折扣活动');
+    const dialogAnimations = {
+      '3D导演台': './assets/new-home/3d-director-guide.webp',
+      '时间线剪辑': './assets/new-home/timeline-edit-guide.webp',
+      '超分模型': './assets/new-home/ultra-clear-guide.webp',
+      '画面调整': './assets/new-home/visual-control-guide.webp',
+    };
+    const animation = dialogAnimations[card.dataset.entry];
+    if (animation) {
+      const preview = document.createElement('img');
+      preview.className = 'capability-dialog-animation';
+      preview.src = animation;
+      preview.alt = '';
+      capabilityDialogArtwork.replaceChildren(preview);
+    } else {
+      capabilityDialogArtwork.replaceChildren(card.querySelector('.capability-images').cloneNode(true));
+    }
+    capabilityDialog.showModal();
+  }
+  document.querySelector('.campaign-strip-cta').addEventListener('click', () => {
+    window.location.hash = '/movie-agent';
+  });
+  capabilityDialog.querySelector('.capability-dialog-close').addEventListener('click', () => capabilityDialog.close());
+  capabilityDialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); capabilityDialog.close(); }
+  });
+  capabilityDialog.addEventListener('click', event => {
+    if (event.target !== capabilityDialog) return;
+    const bounds = capabilityDialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) capabilityDialog.close();
+  });
 
   // Keep the Figma artwork's stacked fills and crops, including transparent layers.
   const works = [[1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 2, 6], [1, 3, 7], [1, 4, 8, 9]];
@@ -298,6 +435,10 @@
   document.querySelectorAll('.close-dialog').forEach(button => button.addEventListener('click', () => dialog.close()));
   dialog.addEventListener('click', event => { if (event.target === dialog) { const box = dialog.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close(); } });
   document.addEventListener('click', event => {
+    if (event.target.closest('.campaign-strip-close')) {
+      document.querySelector('#campaign-strip').hidden = true;
+      return;
+    }
     const entry = event.target.closest('[data-entry]');
     if (entry) toast(`${entry.dataset.entry}${entry.dataset.description ? ' · ' + entry.dataset.description : ''}：入口暂未连接`);
     const sort = event.target.closest('[data-sort]');
@@ -965,6 +1106,7 @@
   });
   projectsButton.addEventListener('click', () => { if (requireLogin(new URL('./new-home.html#/projects', location.href).href)) location.hash = '/projects'; });
   autoButton.addEventListener('click', () => { location.hash = '/auto-movie'; });
+  capabilityGrid.querySelector('[data-home-view="auto"]').addEventListener('click', () => { location.hash = '/auto-movie'; });
   agentFrame.addEventListener('load', () => {
     agentView.classList.add('is-loaded');
     try {
