@@ -14,6 +14,8 @@
   const sd2 = { modes: fullModes, imageMax: 9, videoMax: 3, videoMin: 4, videoMaxSeconds: 15, totalSeconds: 15 };
   const imageVideo = { modes: ["文生视频", "参考图", "首尾帧"], imageMax: 9, videoMax: 0 };
   const videoModels = {
+    // Homepage sample preset; no additional provider capabilities are inferred.
+    "Phai-M1": { modes: ["文生视频"] },
     "sd2.0": sd2, "sd 2.0 mini": sd2, "sd 2.0 fast": sd2,
     "sd 2.5": { modes: fullModes, imageMax: 30, videoMax: 10, videoMin: 2, videoMaxSeconds: 30, totalSeconds: 30 },
     "sd 1.5": imageVideo,

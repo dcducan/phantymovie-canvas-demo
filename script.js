@@ -3615,6 +3615,7 @@ const workflowModelCatalog = [
   { name: "gemini-3-pro-image-preview", type: "image", note: "图像理解与生成 · 适合语义化创作" },
   { name: "midjourney-t2i", type: "image", note: "风格化视觉表达 · 仅支持文生图" },
   { name: "seedream 4.0", type: "image", note: "细节表现丰富 · 适合高质感画面" },
+  { name: "Phai-M1", type: "video", note: "文生视频 · 首页样片体验" },
   { name: "sd2.0", type: "video", note: "通用视频生成 · 画质与效率兼顾" },
   { name: "sd 1.5", type: "video", note: "轻量稳定生成 · 适合快速尝试" },
   { name: "可灵 o1", type: "video", note: "擅长主体动作与镜头表现" },
@@ -3753,7 +3754,9 @@ const movieAgentEmbed = document.documentElement.classList.contains("movie-agent
 
 // Home entries show an empty conversation without deleting history or drafts.
 if (movieAgentEmbed) window.MovieAgent = {
-  showHome() {
+  showHome(preset = null) {
+    // Accept only the explicit homepage text-to-video preset, never a send action.
+    if (preset && (preset.model !== "Phai-M1" || typeof preset.prompt !== "string" || !preset.prompt.trim() || ![8, 10].includes(preset.duration))) return false;
     const chat = state.workflowModelChats.find(item => item.id === state.workflowModelChatId);
     const draft = document.getElementById("model-chat-input")?.innerText || state.workflowModelChatDraft;
     if (chat?.messages?.length || draft.trim() || state.workflowModelChatAttachments.length || state.workflowModelChatPendingUploads) {
@@ -3768,6 +3771,27 @@ if (movieAgentEmbed) window.MovieAgent = {
       clearModelChatErrors();
       renderWorkflowModelChat();
     }
+    if (preset) {
+      const targetChat = state.workflowModelChats.find(item => item.id === state.workflowModelChatId);
+      Object.assign(state, {
+        workflowModelChatType: "video",
+        workflowModelChatModel: "Phai-M1",
+        workflowModelChatVideoMode: "文生视频模式",
+        workflowModelChatVideoRatio: "16:9",
+        workflowModelChatVideoResolution: "1080P",
+        workflowModelChatVideoCount: "1",
+        workflowModelChatVideoDuration: preset.duration,
+        workflowModelChatDraft: preset.prompt,
+        workflowModelChatModelByType: { video: "Phai-M1" },
+      });
+      targetChat.model = "Phai-M1";
+      targetChat.type = "video";
+      saveWorkflowModelChats();
+      renderWorkflowModelChat();
+      saveModelChatDraft();
+      document.getElementById("model-chat-input")?.focus({ preventScroll: true });
+    }
+    return true;
   }
 };
 

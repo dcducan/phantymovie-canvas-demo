@@ -360,17 +360,402 @@
     }
     capabilityDialog.showModal();
   }
+  let movieAgentReady = false;
+  let pendingMovieAgentPreset = null;
   function showMovieAgentHome() {
-    document.querySelector('#movie-agent-frame').contentWindow?.MovieAgent?.showHome();
+    if (!movieAgentReady) return;
+    const api = document.querySelector('#movie-agent-frame').contentWindow?.MovieAgent;
+    if (!api) return;
+    if (api.showHome(pendingMovieAgentPreset) !== false) pendingMovieAgentPreset = null;
   }
-  function enterMovieAgentHome(event) {
+  function enterMovieAgentHome(event, preset = null) {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
     event?.preventDefault();
+    pendingMovieAgentPreset = preset;
     if (location.hash === '#/movie-agent') showMovieAgentHome();
     else location.hash = '/movie-agent';
   }
-  document.querySelector('.campaign-strip-cta').addEventListener('click', enterMovieAgentHome);
-  document.querySelector('.promotion-copy a').addEventListener('click', enterMovieAgentHome);
+  // Phai activity previews samples locally, then uses the existing Movie Agent entry.
+  const phaiSamplePresets = {
+    'snow-girl': {
+      model: 'Phai-M1', duration: 8,
+      prompt: '一个戴奶白色针织帽、穿厚红色冬衣的东亚小女孩站在安静的雪山坡上。稳定的特写里，柔和的日光照出她的眼睛、睫毛、红润的脸颊和细腻的皮肤纹理，雪花落在帽子上。她望向远处的山峰，然后慢慢转向镜头，露出浅浅的微笑。镜头轻轻后退，她的脸始终清晰，身后的雪山和淡云柔和地虚化。',
+    },
+    cafe: {
+      model: 'Phai-M1', duration: 10,
+      prompt: '夜里，一位穿墨绿色外套的东亚女性独自坐在咖啡馆雨窗边的小桌旁。她放下杯子，转向玻璃，一辆红色电车从窗外驶过。镜头横移，掠过门框边缘进入中近景，她的脸始终清晰，电车的灯光在身后湿漉漉的窗上移动。暖色台灯照亮她一侧的脸，咖啡馆冷绿色的光落在另一侧。雨水和倒影让远处的街道变得柔和，她克制的表情清晰可见。',
+    },
+    'ring-city': {
+      model: 'Phai-M1', duration: 10,
+      prompt: '一架小型穿梭机匀速飞向一座在蓝色行星上方旋转的巨大轨道城市。镜头紧跟在穿梭机后方，再从机翼旁掠过，露出巨大的环形结构和亮着灯的舷窗。穿梭机穿过两座建筑之间的宽阔开口，阳光扫过金属表面。镜头升到环的上方，露出远处行星弯曲的地平线。',
+    },
+    aurora: {
+      model: 'Phai-M1', duration: 10,
+      prompt: '绿色与紫色的极光在雪山上方广阔的夜空中起伏，变幻的颜色倒映在空无一人的冰湖光滑的冰面上。镜头贴着冰面低空滑行，再逐渐升起，露出伸向远方山峰的湖面。几缕云飘过星空，极光的光线缓慢变化。',
+    },
+    theater: {
+      model: 'Phai-M1', duration: 8,
+      prompt: '一位东亚女性坐在昏暗的剧场观众席里，双手交握在下巴附近，望着画外的演出。特写中，舞台的柔光在她脸上移动，她抿起嘴唇，眼眶开始泛起泪光。她轻轻吸一口气，眨眨眼，露出一个浅浅的微笑。镜头缓缓推近，周围的观众柔和地虚化。',
+    },
+    barrel: {
+      model: 'Phai-M1', duration: 8,
+      prompt: '慢动作电影镜头：冲浪者在一道巨大的青绿色浪管里滑行，压低身体，一只手划过水墙，浪在头顶卷成玻璃般的隧道，阳光穿透半透明的海水，浪花和水雾飞溅。镜头就在浪管里，与冲浪者并行跟拍。有力的海浪轰鸣、奔涌的水声，以及鼓点和吉他推动的电影配乐。',
+    },
+  };
+  const phaiDialog = document.querySelector('#phai-experience-dialog');
+  const phaiVideos = [...phaiDialog.querySelectorAll('video')];
+  const phaiPanels = [...phaiDialog.querySelectorAll('[data-phai-panel]')];
+  const phaiThumbnails = [...phaiDialog.querySelectorAll('[data-phai-select]')];
+  const phaiCurrentLink = phaiDialog.querySelector('[data-phai-current]');
+  let selectedPhaiSample = 'snow-girl';
+  let phaiOpener = null;
+  const phaiInfoTimers = new Map();
+  const phaiThumbnailWindow = phaiDialog.querySelector('.phai-thumbnail-window');
+  const phaiThumbnailTrack = phaiDialog.querySelector('.phai-thumbnails');
+  const phaiPreviewCards = [...phaiThumbnailTrack.children];
+  const phaiDesktop = matchMedia('(min-width: 701px)');
+  let phaiReturnTimer = null;
+  let phaiScrolledAway = false;
+  let phaiScrollPointerDown = false;
+  let phaiReturnFrame = 0;
+  let phaiReturning = false;
+  const phaiReturnReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function stopPhaiReturnAnimation() {
+    cancelAnimationFrame(phaiReturnFrame);
+    phaiReturnFrame = 0;
+    phaiReturning = false;
+  }
+  function smoothReturnPhaiThumbnail() {
+    clearPhaiReturnTimer();
+    stopPhaiReturnAnimation();
+    if (!phaiDialog.open || !phaiDesktop.matches || document.hidden) return;
+    if (phaiReturnReducedMotion.matches) { centerPhaiThumbnail(); return; }
+    const card = phaiThumbnails.find(button => button.dataset.phaiSelect === selectedPhaiSample).closest('.phai-preview-card');
+    const first = phaiThumbnailTrack.firstElementChild;
+    const stride = first.nextElementSibling.offsetTop - first.offsetTop;
+    const cycle = stride * phaiPreviewCards.length;
+    let distance = card.offsetTop + card.offsetHeight / 2 - phaiThumbnailWindow.scrollTop - phaiThumbnailWindow.clientHeight / 2;
+    if (cycle > 0) distance = ((distance + cycle / 2) % cycle + cycle) % cycle - cycle / 2;
+    if (Math.abs(distance) <= 2) { phaiScrolledAway = false; return; }
+    let start = null;
+    let applied = 0;
+    phaiReturning = true;
+    const step = time => {
+      phaiReturnFrame = 0;
+      if (!phaiReturning || !phaiDialog.open || document.hidden) { stopPhaiReturnAnimation(); return; }
+      if (start === null) start = time;
+      const progress = Math.min(1, Math.max(0, (time - start) / 450));
+      const eased = progress < .5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
+      const next = distance * eased;
+      const before = phaiThumbnailWindow.scrollTop;
+      phaiThumbnailWindow.scrollTop += next - applied;
+      applied += phaiThumbnailWindow.scrollTop - before;
+      // Recycle off-screen cards while travelling, preserving the visible motion.
+      recyclePhaiThumbnails();
+      if (progress < 1 || Math.abs(distance - applied) > 1) phaiReturnFrame = requestAnimationFrame(step);
+      else { phaiReturning = false; phaiScrolledAway = false; updatePhaiScrollHints(); }
+    };
+    phaiReturnFrame = requestAnimationFrame(step);
+  }
+  function clearPhaiReturnTimer() {
+    window.clearTimeout(phaiReturnTimer);
+    phaiReturnTimer = null;
+  }
+  function schedulePhaiReturn() {
+    stopPhaiReturnAnimation();
+    clearPhaiReturnTimer();
+    if (!phaiScrolledAway || phaiScrollPointerDown || !phaiDialog.open || !phaiDesktop.matches || document.hidden) return;
+    phaiReturnTimer = window.setTimeout(() => {
+      phaiReturnTimer = null;
+      if (phaiDialog.open && phaiDesktop.matches && !document.hidden && !phaiScrollPointerDown) smoothReturnPhaiThumbnail();
+    }, 2000);
+  }
+  function updatePhaiScrollHints() {
+    phaiThumbnailWindow.classList.toggle('has-more-above', phaiDesktop.matches);
+    phaiThumbnailWindow.classList.toggle('has-more-below', phaiDesktop.matches);
+  }
+  function movePhaiCard(card, toStart = false) {
+    const focused = card.contains?.(document.activeElement) ? document.activeElement : null;
+    if (toStart) phaiThumbnailTrack.insertBefore(card, phaiThumbnailTrack.firstElementChild);
+    else phaiThumbnailTrack.append(card);
+    focused?.focus({ preventScroll: true });
+  }
+  function recyclePhaiThumbnails() {
+    if (!phaiDialog.open || !phaiDesktop.matches || !phaiThumbnailWindow.clientHeight) return;
+    // Recycle off-screen real cards during manual scrolling or idle return, without copies.
+    for (let count = 0; count < phaiPreviewCards.length; count++) {
+      const first = phaiThumbnailTrack.firstElementChild;
+      const stride = first.nextElementSibling.offsetTop - first.offsetTop;
+      if (stride <= 0) break;
+      if (phaiThumbnailWindow.scrollTop < 24) {
+        const last = phaiThumbnailTrack.lastElementChild;
+        const offset = last.offsetHeight + stride - first.offsetHeight;
+        const previous = phaiThumbnailWindow.scrollTop;
+        movePhaiCard(last, true);
+        phaiThumbnailWindow.scrollTop = previous + offset;
+      } else if (phaiThumbnailWindow.scrollTop >= stride * 2) {
+        const remaining = phaiThumbnailWindow.scrollTop - stride;
+        movePhaiCard(first);
+        phaiThumbnailWindow.scrollTop = remaining;
+      } else break;
+    }
+    updatePhaiScrollHints();
+  }
+  function centerPhaiThumbnail() {
+    stopPhaiReturnAnimation();
+    clearPhaiReturnTimer();
+    phaiScrolledAway = false;
+    if (!phaiDialog.open) return;
+    phaiThumbnailTrack.style.paddingBlock = '';
+    if (!phaiDesktop.matches) {
+      phaiPreviewCards.forEach(card => phaiThumbnailTrack.append(card));
+      phaiThumbnailWindow.scrollTop = 0;
+      updatePhaiScrollHints();
+      return;
+    }
+    const card = phaiThumbnails.find(button => button.dataset.phaiSelect === selectedPhaiSample).closest('.phai-preview-card');
+    // Put the selected card among neighbours so centring never exposes empty ends.
+    for (let count = 0; count < phaiPreviewCards.length; count++) {
+      const index = [...phaiThumbnailTrack.children].indexOf(card);
+      if (index < 2) movePhaiCard(phaiThumbnailTrack.lastElementChild, true);
+      else if (index > 2) movePhaiCard(phaiThumbnailTrack.firstElementChild);
+      else break;
+    }
+    phaiThumbnailWindow.scrollTop = card.offsetTop + card.offsetHeight / 2 - phaiThumbnailWindow.clientHeight / 2;
+    recyclePhaiThumbnails();
+  }
+  phaiThumbnailWindow.addEventListener('scroll', () => {
+    recyclePhaiThumbnails();
+    if (!phaiDialog.open || !phaiDesktop.matches || phaiReturning) return;
+    const card = phaiThumbnails.find(button => button.dataset.phaiSelect === selectedPhaiSample).closest('.phai-preview-card');
+    phaiScrolledAway = Math.abs(card.offsetTop + card.offsetHeight / 2 - phaiThumbnailWindow.scrollTop - phaiThumbnailWindow.clientHeight / 2) > 2;
+    schedulePhaiReturn();
+  }, { passive: true });
+  ['pointermove', 'wheel', 'keydown', 'click'].forEach(name => phaiDialog.addEventListener(name, schedulePhaiReturn, { passive: true }));
+  phaiThumbnailWindow.addEventListener('pointerdown', () => { phaiScrollPointerDown = true; stopPhaiReturnAnimation(); clearPhaiReturnTimer(); });
+  const releasePhaiScrollPointer = () => {
+    if (!phaiScrollPointerDown) return;
+    phaiScrollPointerDown = false;
+    schedulePhaiReturn();
+  };
+  window.addEventListener('pointerup', releasePhaiScrollPointer);
+  window.addEventListener('pointercancel', releasePhaiScrollPointer);
+  window.addEventListener('blur', () => { phaiScrollPointerDown = false; stopPhaiReturnAnimation(); clearPhaiReturnTimer(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopPhaiReturnAnimation(); clearPhaiReturnTimer(); } });
+  phaiDesktop.addEventListener('change', centerPhaiThumbnail);
+  window.addEventListener('resize', centerPhaiThumbnail);
+  const hasPhaiKeyboardFocus = panel => Boolean(panel.querySelector(':focus-visible'));
+  const formatPhaiTime = value => {
+    const seconds = Math.max(0, Math.floor(Number(value) || 0));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  };
+  const phaiPlayerIcons = {
+    play: '<path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"/>',
+    pause: '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+    volume: '<path d="m11 5-6 4H2v6h3l6 4z"/><path d="M15 8a5 5 0 0 1 0 8M18 5a9 9 0 0 1 0 14"/>',
+    muted: '<path d="m11 5-6 4H2v6h3l6 4z"/><path d="m17 9 5 6m0-6-5 6"/>',
+    expand: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
+    collapse: '<path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/>',
+  };
+  function setPhaiControlIcon(button, icon, label) {
+    const markup = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${phaiPlayerIcons[icon]}</svg>`;
+    if (button.innerHTML !== markup) button.innerHTML = markup;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('title', label);
+  }
+  function setupPhaiPlayer(panel) {
+    const controls = panel.querySelector('.phai-player-controls');
+    if (!controls) return;
+    const video = panel.querySelector('video');
+    const media = panel.querySelector('.phai-sample-media');
+    const play = controls.querySelector('[data-phai-play]');
+    const mute = controls.querySelector('[data-phai-mute]');
+    const fullscreen = controls.querySelector('[data-phai-fullscreen]');
+    const seek = controls.querySelector('[data-phai-seek]');
+    const time = controls.querySelector('[data-phai-time]');
+    const update = () => {
+      const duration = Number.isFinite(video.duration) ? video.duration : phaiSamplePresets[panel.dataset.phaiPanel].duration;
+      setPhaiControlIcon(play, video.paused ? 'play' : 'pause', video.paused ? '播放' : '暂停');
+      setPhaiControlIcon(mute, video.muted ? 'muted' : 'volume', video.muted ? '打开声音' : '关闭声音');
+      mute.setAttribute('aria-pressed', String(video.muted));
+      seek.max = duration;
+      seek.value = video.currentTime || 0;
+      time.textContent = `${formatPhaiTime(video.currentTime)} / ${formatPhaiTime(duration)}`;
+    };
+    const togglePlayback = () => {
+      if (!phaiDialog.open || panel.hidden || !video.hasAttribute('src')) return;
+      if (video.paused) video.play().catch(() => {
+        showPhaiInfo(panel);
+        panel.querySelector('.phai-sample-error').hidden = false;
+      });
+      else video.pause();
+    };
+    play.addEventListener('click', togglePlayback);
+    video.addEventListener('click', togglePlayback);
+    video.addEventListener('keydown', event => {
+      if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); togglePlayback(); }
+    });
+    mute.addEventListener('click', () => { video.muted = !video.muted; update(); });
+    seek.addEventListener('input', () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Math.min(video.duration, Math.max(0, Number(seek.value)));
+      update();
+      showPhaiInfo(panel, true);
+    });
+    fullscreen.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement === media) await document.exitFullscreen();
+        else if (media.requestFullscreen) await media.requestFullscreen();
+        else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      } catch { showPhaiInfo(panel); }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      setPhaiControlIcon(fullscreen, document.fullscreenElement === media ? 'collapse' : 'expand', document.fullscreenElement === media ? '退出全屏' : '进入全屏');
+    });
+    ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'volumechange', 'emptied'].forEach(name => video.addEventListener(name, update));
+    video.addEventListener('pause', () => { if (phaiDialog.open && !document.hidden && !panel.hidden) showPhaiInfo(panel); });
+    video.controls = false;
+    video.tabIndex = 0;
+    controls.hidden = false;
+    setPhaiControlIcon(fullscreen, 'expand', '进入全屏');
+    update();
+  }
+  function hidePhaiInfo(panel) {
+    window.clearTimeout(phaiInfoTimers.get(panel));
+    phaiInfoTimers.delete(panel);
+    panel.classList.remove('is-info-visible');
+  }
+  function showPhaiInfo(panel, timed = false) {
+    window.clearTimeout(phaiInfoTimers.get(panel));
+    phaiInfoTimers.delete(panel);
+    if (!phaiDialog.open || panel.hidden) return;
+    panel.classList.add('is-info-visible');
+    if (timed) phaiInfoTimers.set(panel, window.setTimeout(() => {
+      phaiInfoTimers.delete(panel);
+      if (!hasPhaiKeyboardFocus(panel)) panel.classList.remove('is-info-visible');
+    }, 3000));
+  }
+  phaiPanels.forEach(panel => {
+    setupPhaiPlayer(panel);
+    const media = panel.querySelector('.phai-sample-media');
+    media.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') showPhaiInfo(panel); });
+    media.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch' && !hasPhaiKeyboardFocus(panel)) hidePhaiInfo(panel); });
+    media.addEventListener('pointerup', event => { if (event.pointerType === 'touch') showPhaiInfo(panel, true); });
+    media.addEventListener('focusin', () => { if (hasPhaiKeyboardFocus(panel)) showPhaiInfo(panel); });
+    media.addEventListener('focusout', event => { if (!media.contains(event.relatedTarget)) hidePhaiInfo(panel); });
+  });
+  function selectPhaiSample(key) {
+    if (!phaiSamplePresets[key]) return;
+    selectedPhaiSample = key;
+    pausePhaiVideos();
+    phaiPanels.forEach(panel => {
+      hidePhaiInfo(panel);
+      const selected = panel.dataset.phaiPanel === key;
+      panel.hidden = !selected;
+      const video = panel.querySelector('video');
+      if (!selected) {
+        if (video.hasAttribute('src')) { video.removeAttribute('src'); video.load(); }
+        return;
+      }
+      video.muted = true;
+      video.poster = video.dataset.phaiPoster;
+      panel.querySelector('.phai-sample-error').hidden = true;
+      if (!video.hasAttribute('src')) video.src = video.dataset.phaiSrc;
+    });
+    phaiThumbnails.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.phaiSelect === key)));
+    phaiCurrentLink.dataset.phaiSample = key;
+    const selectedThumbnail = phaiThumbnails.find(button => button.dataset.phaiSelect === key);
+    const selectedCard = selectedThumbnail.closest('.phai-preview-card');
+    selectedCard.append(phaiCurrentLink);
+    centerPhaiThumbnail();
+    const name = selectedThumbnail.getAttribute('aria-label');
+    phaiCurrentLink.setAttribute('aria-label', `前往 Movie Agent 做${name}同款`);
+    if (phaiDialog.open) playCurrentPhaiSample();
+  }
+  function playCurrentPhaiSample() {
+    const panel = phaiPanels.find(item => !item.hidden);
+    const video = panel?.querySelector('video');
+    if (!phaiDialog.open || !video?.hasAttribute('src')) return;
+    video.muted = true;
+    video.play().catch(error => {
+      // Autoplay restrictions are not a broken sample: leave manual playback available.
+      if (!phaiDialog.open || panel.hidden || !video.hasAttribute('src')) return;
+      showPhaiInfo(panel);
+      if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') panel.querySelector('.phai-sample-error').hidden = false;
+    });
+  }
+  function pausePhaiVideos(except = null) {
+    phaiVideos.forEach(video => {
+      if (video !== except) video.pause();
+    });
+  }
+  function openPhaiExperience(event) {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    event?.preventDefault();
+    if (phaiDialog.open) return;
+    phaiOpener = event?.currentTarget || document.activeElement;
+    selectPhaiSample('snow-girl');
+    phaiDialog.showModal();
+    centerPhaiThumbnail();
+    showPhaiInfo(phaiPanels.find(panel => !panel.hidden), true);
+    phaiDialog.querySelector('.phai-experience-content').scrollTop = 0;
+    playCurrentPhaiSample();
+  }
+  document.querySelectorAll('[data-open-phai]').forEach(trigger => {
+    trigger.addEventListener('click', openPhaiExperience);
+  });
+  phaiVideos.forEach(video => {
+    video.addEventListener('play', () => {
+      if (!phaiDialog.open || video.closest('[data-phai-panel]').hidden) { video.pause(); return; }
+      pausePhaiVideos(video);
+      showPhaiInfo(video.closest('[data-phai-panel]'), true);
+    });
+    video.addEventListener('playing', () => {
+      if (!phaiDialog.open || video.closest('[data-phai-panel]').hidden) video.pause();
+    });
+    video.addEventListener('error', () => {
+      if (phaiDialog.open && video.hasAttribute('src')) {
+        video.closest('.phai-sample-media').querySelector('.phai-sample-error').hidden = false;
+      }
+    });
+  });
+  phaiDialog.querySelector('[data-close-phai]').addEventListener('click', () => phaiDialog.close());
+  phaiDialog.addEventListener('click', event => {
+    const thumbnail = event.target.closest('[data-phai-select]');
+    if (thumbnail) {
+      if (thumbnail.dataset.phaiSelect !== selectedPhaiSample) selectPhaiSample(thumbnail.dataset.phaiSelect);
+      return;
+    }
+    const agentLink = event.target.closest('[data-phai-agent]');
+    if (agentLink) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      pausePhaiVideos();
+      phaiDialog.close();
+      enterMovieAgentHome(event, phaiSamplePresets[agentLink.dataset?.phaiSample] || null);
+      return;
+    }
+    if (event.target !== phaiDialog) return;
+    const bounds = phaiDialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) phaiDialog.close();
+  });
+  phaiDialog.addEventListener('cancel', () => pausePhaiVideos());
+  phaiDialog.addEventListener('close', () => {
+    stopPhaiReturnAnimation();
+    clearPhaiReturnTimer();
+    phaiScrolledAway = false;
+    phaiScrollPointerDown = false;
+    pausePhaiVideos();
+    phaiPanels.forEach(hidePhaiInfo);
+    phaiVideos.forEach(video => {
+      video.muted = true;
+      video.removeAttribute('src');
+      video.load();
+    });
+    if (phaiOpener?.isConnected) phaiOpener.focus({ preventScroll: true });
+  });
+  window.addEventListener('pagehide', () => {
+    if (phaiDialog.open) phaiDialog.close();
+    pausePhaiVideos();
+  });
   capabilityDialog.querySelector('.capability-dialog-close').addEventListener('click', () => capabilityDialog.close());
   capabilityDialog.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.preventDefault(); capabilityDialog.close(); }
@@ -1046,7 +1431,7 @@
     }
     document.title = isAgent ? 'Movie Agent · PhanthyMovie' : isAuto ? '一键成片 · PhanthyMovie' : isProjects ? '我的项目 · PhanthyMovie' : isTeam ? '团队资产库 · PhanthyMovie' : isMaterials ? '素材广场 · PhanthyMovie' : 'PhanthyMovie · 新首页预览';
     if (isAgent && !agentFrame.hasAttribute('src')) {
-      agentFrame.src = './index.html?embed=movie-agent&v=agent-home-1#/movie-agent';
+      agentFrame.src = './index.html?embed=movie-agent&v=phai-preset-1#/movie-agent';
     } else if (isAgent && previousView !== 'agent') {
       showMovieAgentHome();
     }
@@ -1118,6 +1503,7 @@
   autoButton.addEventListener('click', () => { location.hash = '/auto-movie'; });
   capabilityGrid.querySelector('[data-home-view="auto"]').addEventListener('click', () => { location.hash = '/auto-movie'; });
   agentFrame.addEventListener('load', () => {
+    movieAgentReady = true;
     if (location.hash === '#/movie-agent') showMovieAgentHome();
     agentView.classList.add('is-loaded');
     try {

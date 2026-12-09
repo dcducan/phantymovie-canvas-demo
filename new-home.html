@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PhanthyMovie · 新首页预览</title>
-  <link rel="stylesheet" href="./new-home.css?v=phai-campaign-fixed-4" />
+  <link rel="stylesheet" href="./new-home.css?v=phai-smooth-return-24" />
   <link rel="stylesheet" href="./notification-center.css?v=system-accent-1" />
   <link rel="stylesheet" href="./account-ui.css?v=28" />
   <link rel="stylesheet" href="./account-components.css?v=21" />
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./my-projects.css?v=batch-selection-3" />
   <script src="./account-components.js?v=7" defer></script>
   <script src="./demo-auth.js?v=demo-auth-2" defer></script>
-  <script src="./new-home.js?v=agent-home-1" defer></script>
+  <script src="./new-home.js?v=phai-smooth-return-24" defer></script>
   <script src="./notification-center.js?v=1" defer></script>
   <script src="./new-home-account.js?v=security-preview-1" defer></script>
   <link rel="stylesheet" href="./team-library.css?v=page-audit-9" />
@@ -28,7 +28,7 @@
 </head>
 <body class="new-home-preview">
   <aside class="campaign-strip" id="campaign-strip" aria-label="活动宣传">
-    <p class="campaign-strip-message"><strong>Phai-M1 免费体验活动</strong><span>范式自研视频模型，限时免费体验</span></p>
+    <p class="campaign-strip-message"><strong>Phai-M1 免费体验</strong><span>一句话，创作一段电影</span></p>
     <div class="campaign-countdown" role="timer" aria-label="活动剩余时间">
       <span class="campaign-countdown-label" aria-hidden="true">距结束</span>
       <span class="campaign-countdown-unit"><span class="campaign-countdown-number" data-countdown="days">100</span><span>天</span></span>
@@ -36,7 +36,7 @@
       <span class="campaign-countdown-unit"><span class="campaign-countdown-number" data-countdown="minutes">00</span><span>分</span></span>
       <span class="campaign-countdown-unit"><span class="campaign-countdown-number" data-countdown="seconds">00</span><span>秒</span></span>
     </div>
-    <button class="campaign-strip-cta" type="button">立即体验</button>
+    <button class="campaign-strip-cta" type="button" data-open-phai aria-haspopup="dialog" aria-controls="phai-experience-dialog">立即体验</button>
     <button class="campaign-strip-close" type="button" aria-label="关闭活动宣传条" title="关闭活动宣传条">×</button>
   </aside>
   <div class="home-decoration" aria-hidden="true">
@@ -176,7 +176,7 @@
       <article class="promotion">
         <div class="promo-images" aria-hidden="true"><img src="./assets/new-home/promo-base.png" alt="" /><img src="./assets/new-home/promo-middle.png" alt="" /><img class="temple" src="./assets/new-home/promo-temple.png" alt="" /></div>
         <div class="promo-shade"></div>
-        <div class="promotion-copy"><h2>Phai - M1免费体验中</h2><p>范式自研Phai-M1视频模型免费开放使用</p><a href="./new-home.html#/movie-agent">立即体验</a></div>
+        <div class="promotion-copy"><h2>Phai - M1免费体验中</h2><p>范式自研Phai-M1视频模型免费开放使用</p><a href="./new-home.html#/movie-agent" data-open-phai aria-haspopup="dialog" aria-controls="phai-experience-dialog">立即体验</a></div>
       </article>
       <div class="capability-grid" id="capability-grid"></div>
     </section>
@@ -279,6 +279,154 @@
   </section>
   <section class="project-picker-panel" id="project-picker-panel" role="dialog" aria-labelledby="project-picker-title" hidden></section>
   <div class="toast" id="home-toast" role="status" hidden></div>
+  <dialog id="phai-experience-dialog" class="phai-experience-dialog home-ui-dialog" aria-labelledby="phai-experience-title">
+    <header class="phai-experience-heading">
+      <div>
+        <h2 id="phai-experience-title" class="home-ui-dialog-title">Phai-M1 ：一句话，创作一段电影</h2>
+      </div>
+      <button type="button" class="project-create-close" data-close-phai aria-label="关闭 Phai 体验弹窗" autofocus>×</button>
+    </header>
+    <div class="phai-experience-content">
+    <p class="phai-model-introduction">Phai-M1 根据文字或图片生成视频，人物对白、音效和环境声与画面一起生成。它在 LTX-2.5 上后训练，补强了中国 2D / 3D 动画和风格化 CG，权重已在 Hugging Face 和 ModelScope 开放下载。 <a class="phai-introduction-try" href="./new-home.html#/movie-agent" data-phai-agent>立即体验</a></p>
+    <div class="phai-samples">
+      <div class="phai-stage">
+      <article class="phai-sample home-ui-card" data-phai-panel="snow-girl" aria-labelledby="phai-snow-title">
+        <div class="phai-sample-media">
+          <video controls loop muted playsinline preload="none" data-phai-src="./assets/new-home/phai-samples/snow-girl.mp4" data-phai-poster="./assets/new-home/phai-samples/snow-girl.jpg" aria-label="雪山女孩样片" aria-describedby="phai-snow-description"></video>
+          <p class="phai-sample-error home-ui-dialog-error" role="status" hidden>样片暂时无法播放，仍可带入 Movie Agent 创作。</p>
+        <div class="phai-sample-copy">
+          <div class="phai-sample-title"><h3 id="phai-snow-title">雪山女孩</h3><span class="home-ui-dialog-caption">8 秒 · 1080p</span></div>
+          <p id="phai-snow-description" class="home-ui-dialog-label">人物表情与细节</p>
+          <div class="phai-player-controls" hidden>
+            <button type="button" data-phai-play aria-label="播放">播放</button>
+            <span class="phai-player-time" data-phai-time>0:00 / 0:08</span>
+            <input type="range" data-phai-seek min="0" max="8" step="0.05" value="0" aria-label="视频播放进度" />
+            <button type="button" data-phai-mute aria-label="打开声音" aria-pressed="true">静音</button>
+            <button type="button" data-phai-fullscreen aria-label="进入全屏">全屏</button>
+          </div>
+        </div>
+        </div>
+      </article>
+      <article class="phai-sample home-ui-card" data-phai-panel="cafe" aria-labelledby="phai-cafe-title" hidden>
+        <div class="phai-sample-media">
+          <video controls loop muted playsinline preload="none" data-phai-src="./assets/new-home/phai-samples/cafe.mp4" data-phai-poster="./assets/new-home/phai-samples/cafe.jpg" aria-label="雨夜咖啡馆样片" aria-describedby="phai-cafe-description"></video>
+          <p class="phai-sample-error home-ui-dialog-error" role="status" hidden>样片暂时无法播放，仍可带入 Movie Agent 创作。</p>
+        <div class="phai-sample-copy">
+          <div class="phai-sample-title"><h3 id="phai-cafe-title">雨夜咖啡馆</h3><span class="home-ui-dialog-caption">10 秒 · 1080p</span></div>
+          <p id="phai-cafe-description" class="home-ui-dialog-label">氛围与镜头感</p>
+          <div class="phai-player-controls" hidden>
+            <button type="button" data-phai-play aria-label="播放">播放</button>
+            <span class="phai-player-time" data-phai-time>0:00 / 0:10</span>
+            <input type="range" data-phai-seek min="0" max="10" step="0.05" value="0" aria-label="视频播放进度" />
+            <button type="button" data-phai-mute aria-label="打开声音" aria-pressed="true">静音</button>
+            <button type="button" data-phai-fullscreen aria-label="进入全屏">全屏</button>
+          </div>
+        </div>
+        </div>
+      </article>
+      <article class="phai-sample home-ui-card" data-phai-panel="ring-city" aria-labelledby="phai-ring-title" hidden>
+        <div class="phai-sample-media">
+          <video controls loop muted playsinline preload="none" data-phai-src="./assets/new-home/phai-samples/ring-city.mp4" data-phai-poster="./assets/new-home/phai-samples/ring-city.jpg" aria-label="驶入环城样片" aria-describedby="phai-ring-description"></video>
+          <p class="phai-sample-error home-ui-dialog-error" role="status" hidden>样片暂时无法播放，仍可带入 Movie Agent 创作。</p>
+        <div class="phai-sample-copy">
+          <div class="phai-sample-title"><h3 id="phai-ring-title">驶入环城</h3><span class="home-ui-dialog-caption">10 秒 · 1080p</span></div>
+          <p id="phai-ring-description" class="home-ui-dialog-label">科幻场景与空间</p>
+          <div class="phai-player-controls" hidden>
+            <button type="button" data-phai-play aria-label="播放">播放</button>
+            <span class="phai-player-time" data-phai-time>0:00 / 0:10</span>
+            <input type="range" data-phai-seek min="0" max="10" step="0.05" value="0" aria-label="视频播放进度" />
+            <button type="button" data-phai-mute aria-label="打开声音" aria-pressed="true">静音</button>
+            <button type="button" data-phai-fullscreen aria-label="进入全屏">全屏</button>
+          </div>
+        </div>
+        </div>
+      </article>
+      <article class="phai-sample home-ui-card" data-phai-panel="aurora" aria-labelledby="phai-aurora-title" hidden>
+        <div class="phai-sample-media">
+          <video controls loop muted playsinline preload="none" data-phai-src="./assets/new-home/phai-samples/aurora.mp4" data-phai-poster="./assets/new-home/phai-samples/aurora.jpg" aria-label="冰湖极光样片" aria-describedby="phai-aurora-description"></video>
+          <p class="phai-sample-error home-ui-dialog-error" role="status" hidden>样片暂时无法播放，仍可带入 Movie Agent 创作。</p>
+          <div class="phai-sample-copy">
+            <div class="phai-sample-title"><h3 id="phai-aurora-title">冰湖极光</h3><span class="home-ui-dialog-caption">10 秒 · 1080p</span></div>
+            <p id="phai-aurora-description" class="home-ui-dialog-label">极光倒影与低空运镜</p>
+            <div class="phai-player-controls" hidden>
+              <button type="button" data-phai-play aria-label="播放">播放</button>
+              <span class="phai-player-time" data-phai-time>0:00 / 0:10</span>
+              <input type="range" data-phai-seek min="0" max="10" step="0.05" value="0" aria-label="视频播放进度" />
+              <button type="button" data-phai-mute aria-label="打开声音" aria-pressed="true">静音</button>
+              <button type="button" data-phai-fullscreen aria-label="进入全屏">全屏</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <article class="phai-sample home-ui-card" data-phai-panel="theater" aria-labelledby="phai-theater-title" hidden>
+        <div class="phai-sample-media">
+          <video controls loop muted playsinline preload="none" data-phai-src="./assets/new-home/phai-samples/theater.mp4" data-phai-poster="./assets/new-home/phai-samples/theater.jpg" aria-label="剧场泪光样片" aria-describedby="phai-theater-description"></video>
+          <p class="phai-sample-error home-ui-dialog-error" role="status" hidden>样片暂时无法播放，仍可带入 Movie Agent 创作。</p>
+          <div class="phai-sample-copy">
+            <div class="phai-sample-title"><h3 id="phai-theater-title">剧场泪光</h3><span class="home-ui-dialog-caption">8 秒 · 1080p</span></div>
+            <p id="phai-theater-description" class="home-ui-dialog-label">细腻情绪与连续表情</p>
+            <div class="phai-player-controls" hidden>
+              <button type="button" data-phai-play aria-label="播放">播放</button>
+              <span class="phai-player-time" data-phai-time>0:00 / 0:08</span>
+              <input type="range" data-phai-seek min="0" max="8" step="0.05" value="0" aria-label="视频播放进度" />
+              <button type="button" data-phai-mute aria-label="打开声音" aria-pressed="true">静音</button>
+              <button type="button" data-phai-fullscreen aria-label="进入全屏">全屏</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <article class="phai-sample home-ui-card" data-phai-panel="barrel" aria-labelledby="phai-barrel-title" hidden>
+        <div class="phai-sample-media">
+          <video controls loop muted playsinline preload="none" data-phai-src="./assets/new-home/phai-samples/barrel.mp4" data-phai-poster="./assets/new-home/phai-samples/barrel.jpg" aria-label="浪管之中样片" aria-describedby="phai-barrel-description"></video>
+          <p class="phai-sample-error home-ui-dialog-error" role="status" hidden>样片暂时无法播放，仍可带入 Movie Agent 创作。</p>
+          <div class="phai-sample-copy">
+            <div class="phai-sample-title"><h3 id="phai-barrel-title">浪管之中</h3><span class="home-ui-dialog-caption">8 秒 · 1080p</span></div>
+            <p id="phai-barrel-description" class="home-ui-dialog-label">高速运动与声画氛围</p>
+            <div class="phai-player-controls" hidden>
+              <button type="button" data-phai-play aria-label="播放">播放</button>
+              <span class="phai-player-time" data-phai-time>0:00 / 0:08</span>
+              <input type="range" data-phai-seek min="0" max="8" step="0.05" value="0" aria-label="视频播放进度" />
+              <button type="button" data-phai-mute aria-label="打开声音" aria-pressed="true">静音</button>
+              <button type="button" data-phai-fullscreen aria-label="进入全屏">全屏</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      </div>
+      <div class="phai-sample-sidebar">
+      <nav class="phai-thumbnail-window" aria-label="选择 Phai 样片，可上下循环滚动">
+      <div class="phai-thumbnails">
+        <div class="phai-preview-card">
+          <button type="button" class="phai-thumbnail" data-phai-select="snow-girl" aria-label="雪山女孩" aria-pressed="true">
+            <img src="./assets/new-home/phai-samples/snow-girl.jpg" alt="" />
+          </button>
+          <a class="home-ui-button is-primary phai-sample-try" href="./new-home.html#/movie-agent" data-phai-agent data-phai-current data-phai-sample="snow-girl" aria-label="前往 Movie Agent 做雪山女孩同款">做同款</a>
+        </div>
+        <div class="phai-preview-card">
+          <button type="button" class="phai-thumbnail" data-phai-select="cafe" aria-label="雨夜咖啡馆" aria-pressed="false">
+            <img src="./assets/new-home/phai-samples/cafe.jpg" alt="" />
+          </button>
+        </div>
+        <div class="phai-preview-card">
+          <button type="button" class="phai-thumbnail" data-phai-select="ring-city" aria-label="驶入环城" aria-pressed="false">
+            <img src="./assets/new-home/phai-samples/ring-city.jpg" alt="" />
+          </button>
+        </div>
+        <div class="phai-preview-card">
+          <button type="button" class="phai-thumbnail" data-phai-select="aurora" aria-label="冰湖极光" aria-pressed="false"><img src="./assets/new-home/phai-samples/aurora.jpg" alt="" /></button>
+        </div>
+        <div class="phai-preview-card">
+          <button type="button" class="phai-thumbnail" data-phai-select="theater" aria-label="剧场泪光" aria-pressed="false"><img src="./assets/new-home/phai-samples/theater.jpg" alt="" /></button>
+        </div>
+        <div class="phai-preview-card">
+          <button type="button" class="phai-thumbnail" data-phai-select="barrel" aria-label="浪管之中" aria-pressed="false"><img src="./assets/new-home/phai-samples/barrel.jpg" alt="" /></button>
+        </div>
+      </div>
+      </nav>
+      </div>
+    </div>
+    </div>
+  </dialog>
   <dialog id="workflow-name-dialog" class="project-create-dialog home-ui-dialog" aria-labelledby="workflow-name-title">
     <form id="workflow-name-form" class="project-create-form" method="dialog" novalidate>
       <header class="project-create-heading">
