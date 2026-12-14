@@ -6,7 +6,8 @@
 .new-home-preview .home-ui-button.team-deposit-trigger { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; min-height: 40px; padding: 0 14px; border-radius: var(--home-button-radius); white-space: nowrap; font: 400 14px/1.5 var(--home-font-family); }
 .new-home-preview .team-deposit-trigger span { display: inline-grid; min-width: 18px; height: 18px; place-items: center; padding: 0 4px; border-radius: 9px; background: var(--home-action-accent-bg); color: var(--home-action-accent-text); font-size: 11px; }
 .new-home-preview .team-deposit-trigger span[hidden] { display: none; }
-.new-home-preview .team-deposit-dialog { --home-dialog-width: 760px; max-height: min(80dvh, 720px); padding: 24px; }
+.new-home-preview .team-deposit-dialog { --home-dialog-width: 760px; max-height: calc(100dvh - 32px); padding: 24px; scrollbar-width: none; }
+.new-home-preview .team-deposit-dialog::-webkit-scrollbar { display: none; }
 .new-home-preview .team-deposit-detail { --home-dialog-width: 580px; max-height: calc(100dvh - 32px); padding: 24px; }
 .new-home-preview :is(.team-deposit-dialog,.team-deposit-detail)::backdrop { background: #000b; }
 .new-home-preview .team-deposit-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -17,7 +18,7 @@
 .new-home-preview .team-deposit-tabs button { padding: 0 2px 12px; border-bottom: 2px solid transparent; color: #999; font-size: 14px; }
 .new-home-preview .team-deposit-tabs button[aria-pressed="true"] { border-color: var(--home-action-accent-bg); color: #fff; }
 .new-home-preview .team-deposit-tabs span { margin-left: 3px; font-size: 12px; }
-.new-home-preview .team-deposit-list { display: grid; gap: 10px; max-height: 52dvh; overflow-y: auto; padding-top: 16px; }
+.new-home-preview .team-deposit-list { display: grid; gap: 10px; padding-top: 16px; }
 .new-home-preview .team-deposit-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; padding: 14px 16px; border: 1px solid #ffffff1a; border-radius: 10px; background: #242527; }
 .new-home-preview .team-deposit-item-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .new-home-preview .team-deposit-item img { width: 56px; height: 56px; flex: none; border-radius: 8px; background: #171717; object-fit: cover; }
@@ -30,13 +31,24 @@
 .new-home-preview .team-deposit-status.is-rejected { color: #f0a6a6; }
 .new-home-preview .team-deposit-status.is-approved { color: #a9dfb8; }
 .new-home-preview .team-deposit-item-side button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
-.new-home-preview .team-deposit-empty { padding: 50px 12px; color: #999; text-align: center; }
+.new-home-preview .team-deposit-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 220px; box-sizing: border-box; padding: 40px 24px; color: var(--au-secondary); text-align: center; }
+.new-home-preview .team-deposit-empty[hidden] { display: none; }
+.new-home-preview .team-deposit-empty p { margin: 0; font-size: 14px; line-height: 1.8; }
+.new-home-preview .team-deposit-pagination { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; padding-top: 16px; font-size: 12px; }
+.new-home-preview .team-deposit-pagination[hidden] { display: none; }
+.new-home-preview .team-deposit-total { margin-right: auto; color: #aaa; }
+.new-home-preview .team-deposit-page-info { min-width: 40px; text-align: center; color: #aaa; }
+.new-home-preview .team-deposit-pagination .home-ui-button { min-height: 30px; padding: 4px 10px; border: 0; background: transparent; box-shadow: none; font-size: 12px; }
+.new-home-preview .team-deposit-pagination .home-ui-button:not(:disabled):hover { border: 0; background: #ffffff09; box-shadow: none; }
+.new-home-preview .team-deposit-pagination button:disabled { opacity: .35; cursor: default; }
 .new-home-preview .team-deposit-detail-body { display: grid; gap: 18px; margin-top: 22px; }
 .new-home-preview .team-deposit-cover { width: 100%; max-height: 280px; border-radius: 10px; background: #171717; object-fit: contain; }
 .new-home-preview .team-deposit-info { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px 12px; margin: 0; font-size: 14px; }
 .new-home-preview .team-deposit-info dt { color: #999; }
 .new-home-preview .team-deposit-info dd { min-width: 0; margin: 0; color: #eee; overflow-wrap: anywhere; }
 .new-home-preview .team-deposit-detail .dialog-footer { margin-top: 24px; }
+.new-home-preview .team-deposit-detail .dialog-footer[hidden],
+.new-home-preview #home-dialog.team-asset-preview-dialog > .dialog-footer { display: none; }
 @media (max-width: 700px) {
   .new-home-preview .team-library-filters { flex-wrap: wrap; }
   .new-home-preview .team-deposit-trigger { padding: 0 10px; }

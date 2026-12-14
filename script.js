@@ -4739,12 +4739,11 @@ const syncHeader = () => {
   }
   if (projectHomeModes) {
     const compactProjectNav = state.projectSidebarCollapsed || window.matchMedia("(max-width: 900px)").matches;
-    const modeSlot = compactProjectNav ? document.querySelector(".topbar") : document.querySelector(`[data-project-mode-slot="${inCanvasView ? "canvas" : "workflow"}"]`);
+    const modeSlot = document.querySelector(`[data-project-mode-slot="${inCanvasView ? "canvas" : "workflow"}"]`);
     if (inProjectHome && modeSlot && projectHomeModes.parentElement !== modeSlot) {
-      if (compactProjectNav) modeSlot.insertBefore(projectHomeModes, modeSlot.querySelector(".topbar-actions"));
-      else modeSlot.append(projectHomeModes);
+      modeSlot.append(projectHomeModes);
     }
-    projectHomeModes.hidden = !inProjectHome;
+    projectHomeModes.hidden = !inProjectHome || compactProjectNav;
     projectHomeModes.dataset.mode = inCanvasView ? "infinite-canvas" : "workflow";
     projectHomeModes.querySelectorAll("[data-project-home-mode]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.projectHomeMode === projectHomeModes.dataset.mode));

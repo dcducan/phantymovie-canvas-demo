@@ -41,6 +41,8 @@ body.project-home-active {
   border-radius: 9px;
   background: #080808;
 }
+.project-home-active .project-home-modes[hidden],
+.project-home-active.project-sidebar-collapsed .project-home-modes { display: none; }
 .project-home-active .project-home-modes::before { content: none; }
 .project-home-active .project-home-modes button {
   position: relative;

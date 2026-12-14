@@ -161,6 +161,27 @@
     { id: 'sample-deposit-scene', name: '神树场景', category: '场景', account: 'phanthymovie-003@phantymovie.com', src: './assets/team-library/scene-6.png', status: 'approved', createdAt: Date.parse('2026-11-21T09:00:00+08:00'), handledAt: Date.parse('2026-11-21T14:00:00+08:00') },
     { id: 'sample-deposit-audio', name: '角色配音示例', category: '音频', account: 'sound03@phantymovie.com', src: './assets/new-home/voice.png', status: 'rejected', createdAt: Date.parse('2026-11-20T10:00:00+08:00'), handledAt: Date.parse('2026-11-20T16:00:00+08:00') }
   ];
+  const extraDepositNames = ['未来都市导演', '动画风格服装', '电影胶片道具', '赛博城市夜景', '空间站走廊', '雪山远景', '哥特大教堂', '森林神树', '角色定妆形象', '虚拟主持人', '霓虹街区', '机甲服装设计', '科幻装置道具', '山谷晨光', '都市人物设定'];
+  const depositTemplates = assets.filter(asset => asset.category !== '音频');
+  for (let index = 0; index < 25; index += 1) {
+    const asset = depositTemplates[index % depositTemplates.length];
+    const status = index < 15 ? 'pending' : index % 2 === 0 ? 'approved' : 'rejected';
+    const createdAt = sampleDeposits[0].createdAt - (index + 1) * 3600000;
+    sampleDeposits.push({
+      id: `sample-deposit-pagination-${index + 1}`,
+      name: extraDepositNames[index % extraDepositNames.length],
+      category: asset.category,
+      account: ['phanthymovie-003@phantymovie.com', 'design02@phantymovie.com', 'artist01@phantymovie.com'][index % 3],
+      src: asset.src,
+      status,
+      createdAt,
+      ...(status !== 'pending' ? { handledAt: createdAt + 1800000 } : {})
+    });
+  }
+  sampleDeposits.forEach(record => {
+    record.status = 'approved';
+    record.handledAt ||= record.createdAt + 1800000;
+  });
   const isSubView = () => sessionStorage.getItem('phanty-account-view') === 'sub';
   const readStoredObject = key => { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; } };
   const readDepositRecords = () => {
@@ -173,6 +194,18 @@
   const depositDetail = document.querySelector('#team-deposit-detail');
   const depositList = document.querySelector('#team-deposit-list');
   let depositFilter = 'pending';
+  const depositPageSize = 5;
+  let depositPage = 1;
+  const depositPagination = document.createElement('nav');
+  depositPagination.className = 'team-deposit-pagination';
+  depositPagination.setAttribute('aria-label', '存入记录分页');
+  depositDialog.append(depositPagination);
+  depositPagination.addEventListener('click', event => {
+    const button = event.target.closest('[data-deposit-page]');
+    if (!button || button.disabled) return;
+    depositPage = Number(button.dataset.depositPage);
+    renderDepositRecords();
+  });
   let activeDepositId = null;
   let refreshTeamGallery = () => {};
   function showDepositToast(message) {
@@ -181,6 +214,18 @@
     toast.hidden = false;
     clearTimeout(showDepositToast.timer);
     showDepositToast.timer = setTimeout(() => { toast.hidden = true; }, 3500);
+  }
+  // One-time local demo update; later submissions retain their pending status.
+  const approveAllDemoKey = 'phanty-team-deposits-approved-empty-20261214';
+  try {
+    if (localStorage.getItem(approveAllDemoKey) !== 'done') {
+      const handledAt = Date.now();
+      const records = readDepositRecords().map(record => ({ ...record, status: 'approved', handledAt: record.status === 'approved' && record.handledAt ? record.handledAt : handledAt }));
+      if (saveDepositRecords(records)) localStorage.setItem(approveAllDemoKey, 'done');
+      else showDepositToast('本地记录保存失败，请检查浏览器存储空间');
+    }
+  } catch {
+    showDepositToast('本地记录保存失败，请检查浏览器存储权限');
   }
   function renderDepositRecords() {
     const records = readDepositRecords();
@@ -192,9 +237,16 @@
     badge.textContent = pending.length;
     badge.hidden = !pending.length;
     const visible = depositFilter === 'pending' ? pending : processed;
-    depositList.innerHTML = visible.map(record => `<article class="team-deposit-item"><div class="team-deposit-item-main"><img src="${escapeHtml(record.src)}" alt="" /><div class="team-deposit-item-copy"><div class="team-deposit-item-title"><strong>${escapeHtml(record.name)}</strong><span class="team-deposit-status ${record.status === 'approved' ? 'is-approved' : record.status === 'rejected' ? 'is-rejected' : ''}">${record.status === 'approved' ? '已同意' : record.status === 'rejected' ? '已拒绝' : '待处理'}</span></div><span>分类：${escapeHtml(record.category)}</span><span>申请账号：${escapeHtml(record.account)}</span></div></div><div class="team-deposit-item-side"><button type="button" class="home-ui-button is-outline" data-deposit-id="${escapeHtml(record.id)}">查看详情</button></div></article>`).join('');
+    const pageCount = Math.max(1, Math.ceil(visible.length / depositPageSize));
+    depositPage = Math.min(Math.max(1, depositPage), pageCount);
+    const pageRecords = visible.slice((depositPage - 1) * depositPageSize, depositPage * depositPageSize);
+    depositPagination.hidden = visible.length <= depositPageSize;
+    depositPagination.innerHTML = `<span class="team-deposit-total">共 ${visible.length} 条</span><button type="button" class="home-ui-button" data-deposit-page="${depositPage - 1}" ${depositPage === 1 ? 'disabled' : ''}>上一页</button><span class="team-deposit-page-info" aria-live="polite">${depositPage} / ${pageCount}</span><button type="button" class="home-ui-button" data-deposit-page="${depositPage + 1}" ${depositPage === pageCount ? 'disabled' : ''}>下一页</button>`;
+    depositList.scrollTop = 0;
+    depositList.innerHTML = pageRecords.map(record => `<article class="team-deposit-item"><div class="team-deposit-item-main"><img src="${escapeHtml(record.src)}" alt="" /><div class="team-deposit-item-copy"><div class="team-deposit-item-title"><strong>${escapeHtml(record.name)}</strong><span class="team-deposit-status ${record.status === 'approved' ? 'is-approved' : record.status === 'rejected' ? 'is-rejected' : ''}">${record.status === 'approved' ? '已同意' : record.status === 'rejected' ? '已拒绝' : '待处理'}</span></div><span>分类：${escapeHtml(record.category)}</span><span>申请账号：${escapeHtml(record.account)}</span></div></div><div class="team-deposit-item-side"><button type="button" class="home-ui-button is-outline" data-deposit-id="${escapeHtml(record.id)}">查看详情</button></div></article>`).join('');
     const empty = document.querySelector('#team-deposit-empty');
-    empty.textContent = depositFilter === 'pending' ? '暂无待处理的存入申请' : '暂无已处理的存入记录';
+    const emptyMessage = depositFilter === 'pending' ? '暂无数据' : '暂无已处理的存入记录';
+    empty.innerHTML = `<div class="tm-unavailable-icon" aria-hidden="true"><svg class="au-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 7 5h10l3 8v6H4Z"/><path d="M4 13h5l2 3h2l2-3h5"/></svg></div><p>${emptyMessage}</p>`;
     empty.hidden = visible.length > 0;
   }
   function openDepositDetail(record) {
@@ -205,18 +257,21 @@
     const actionable = record.status === 'pending' && !isSubView() && DemoAuth.loggedIn();
     document.querySelector('#team-deposit-reject').hidden = !actionable;
     document.querySelector('#team-deposit-approve').hidden = !actionable;
+    depositDetail.querySelector('.dialog-footer').hidden = !actionable;
     depositDialog.close();
     depositDetail.showModal();
   }
   document.querySelector('#team-deposit-open').addEventListener('click', () => {
     if (!DemoAuth.requireAuth()) return;
     depositFilter = 'pending';
+    depositPage = 1;
     depositDialog.querySelectorAll('[data-deposit-filter]').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.depositFilter === depositFilter)));
     renderDepositRecords();
     depositDialog.showModal();
   });
   depositDialog.querySelectorAll('[data-deposit-filter]').forEach(tab => tab.addEventListener('click', () => {
     depositFilter = tab.dataset.depositFilter;
+    depositPage = 1;
     depositDialog.querySelectorAll('[data-deposit-filter]').forEach(item => item.setAttribute('aria-pressed', String(item === tab)));
     renderDepositRecords();
   }));
@@ -241,6 +296,7 @@
     if (status === 'approved') refreshTeamGallery();
     depositDetail.close();
     depositFilter = 'processed';
+    depositPage = 1;
     depositDialog.querySelectorAll('[data-deposit-filter]').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.depositFilter === depositFilter)));
     renderDepositRecords();
     depositDialog.showModal();
@@ -337,6 +393,7 @@
     }
     const dialog = document.querySelector('#home-dialog');
     dialog.classList.remove('project-settings-dialog', 'team-character-preview-dialog');
+    dialog.classList.toggle('team-asset-preview-dialog', !isPublic);
     dialog.querySelector('.dialog-footer .close-dialog').textContent = '关闭';
     document.querySelector('#dialog-title').textContent = asset.name;
     const content = document.querySelector('#dialog-content');
@@ -421,6 +478,7 @@
     document.querySelector('#team-library-sort-menu')?.classList.add('home-ui-sort-menu');
   });
   document.querySelector('#home-dialog').addEventListener('close', event => {
+    event.currentTarget.classList.remove('team-asset-preview-dialog');
     event.currentTarget.querySelector('#dialog-content audio')?.pause();
   });
   initializeGallery('#team-library-view', '#team-library-grid', '#team-library-search', '#team-library-sort', '#team-library-empty');
