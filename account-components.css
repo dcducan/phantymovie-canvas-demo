@@ -260,6 +260,27 @@ select.au-field[hidden]{display:none}
 .wl-member-value{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:9px}
 .wl-member-value strong{font-size:18px;font-weight:500;color:var(--au-text)}
 .wl-member-value>span{font-size:12px;color:var(--au-secondary)}
+/* Shared current/queued membership details for wallet and avatar surfaces. */
+.au-membership-trigger{display:flex;align-items:baseline;gap:10px;max-width:100%;padding:0;border:0;background:transparent;color:var(--au-text,#ededed);font:inherit;text-align:left;cursor:pointer}
+.au-membership-trigger>strong{display:inline-flex;align-items:center;gap:6px}
+.au-membership-help{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:var(--au-secondary,#a0a0a0)}
+.au-membership-trigger:is(:hover,:focus-visible) .au-membership-help{color:var(--au-link,#85d4cf)}
+.au-membership-trigger:focus-visible{outline:1px solid #858585;outline-offset:4px;border-radius:4px}
+.avatar-panel .avatar-stat-card .au-membership-trigger{width:100%;justify-content:space-between}
+.au-membership-tooltip[popover]{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;padding:16px;border:1px solid #ffffff14;border-radius:12px;background:var(--au-dialog,#222);color:var(--au-text,#ededed);box-shadow:0 12px 40px #0006;font:12px/1.8 "PingFang SC","Microsoft YaHei",sans-serif;scrollbar-width:thin;scrollbar-color:#ffffff24 transparent}
+.au-membership-tip-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.au-membership-tip-heading>strong{font-size:13px;font-weight:500}
+.au-membership-renewal{color:var(--au-secondary,#a0a0a0);font-size:11px;white-space:nowrap}
+.au-membership-renewal.is-renewing{color:var(--au-text,#ededed)}
+.au-membership-tip-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #ffffff0a}
+.au-membership-tip-row>div{display:grid;gap:2px}
+.au-membership-tip-row strong{font-size:12px;font-weight:500;color:var(--au-text,#ededed)}
+.au-membership-tip-row span{font-size:11px;color:var(--au-secondary,#a0a0a0)}
+.au-membership-tip-row>strong{white-space:nowrap}
+.au-membership-tip-row.is-queued>strong{color:var(--au-secondary,#a0a0a0);font-weight:400}
+.au-membership-renewal-group{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.au-membership-cancel{padding:0;border:0;background:transparent;font:inherit;font-size:11px}
+.au-membership-cancel:focus-visible{outline:1px solid #858585;outline-offset:4px;border-radius:3px}
 .wl-enterprise-label{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:11px;color:var(--au-link)}
 .wl-enterprise-label svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.3}
 .wl-summary-metric>strong{display:inline-block;margin-top:9px;font-size:24px;line-height:1.4;font-weight:500;font-variant-numeric:tabular-nums;color:var(--au-text)}

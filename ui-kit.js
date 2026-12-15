@@ -22,8 +22,10 @@
   try{
     const response=await fetch('./index.html');if(!response.ok)throw Error('menu source unavailable');sourceDocument=new DOMParser().parseFromString(await response.text(),'text/html');
     const menu=sourceDocument.getElementById('avatar-panel').cloneNode(true);menu.querySelector('.avatar-view-switch')?.remove();menu.classList.add('is-open');$('#kit-menu-stage').replaceChildren(menu);$('#avatar-enterprise-badge').hidden=false;
+    AccountUI.syncMembershipCard(menu.querySelector('.avatar-stat-card'),demoProfile);
     const balances=menu.querySelectorAll('.avatar-balance-card strong');balances[0].textContent='28,000';balances[1].textContent='28,000';
     menu.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;
+      if(button.matches('.au-membership-trigger'))return;
       if(button.id==='avatar-password-later'){menu.querySelector('.avatar-notice').hidden=true;return;}
       const kind=button.dataset.accountMenu;
       if(kind==='invoice'){openDemo('invoice');return;}if(kind==='watermark'){openDemo('rules');return;}if(button.id==='contact-support-trigger'){openDemo('contact');return;}if(button.dataset.walletEntry){openDemo('drawer');return;}if(button.id==='avatar-password-setup'){openDemo('password');return;}

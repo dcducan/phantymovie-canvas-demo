@@ -13,6 +13,7 @@
 | `account-settings.js` / `account-security.js` | 资料、创作偏好及安全业务状态与校验 |
 | `account-wallet.js` / `account-center.js` | 账户记录、团队和消耗明细业务逻辑；通过公共组件显示弹窗和选择菜单 |
 | `account-menu.js` | 菜单入口、充值和发票说明交互 |
+| `home-header.css` | 新首页、项目首页及 `.account-area-active` 账号页面共享右上角操作组；账号页隐藏旧活动/充值文字按钮，保留原入口事件及左侧返回，手机隐藏品牌文字避免重叠 |
 | `ui-kit.html` / `ui-kit.js` | 可交互的组件目录与隔离示例数据 |
 | `ui-kit.css` | 组件目录布局，不覆盖产品控件外观 |
 
@@ -35,6 +36,7 @@
 | 滚动条 | `au-scrollbar`；弹窗、表格和下拉菜单已接入 | 长内容及横向溢出内容；设置具体方向和容器尺寸 |
 | 状态 | `ac-status`，停用或退回增加 `is-muted` | 成员、任务和记录 |
 | 表格 / 详情 / 空态 | `ac-table` / `ac-detail-list` / `ac-empty` | 成员、消耗和记录详情；钱包表格为其业务适配；明细密集表采用 `ac-consumption-table` |
+| 会员当前/待恢复详情 | `AccountUI.membershipValue(profile, className)` / `syncMembershipCard(card, profile)` / `membershipState(profile)` | 账户管理、头像菜单、新首页克隆菜单、组件库；`profile.membershipSchedule`可传current{name,days}、queued[{name,days}]、autoRenew；缺省为29/24天前端示例，无存储/扣款/计时任务。共享悬浮层使用manual popover顶层避免裁切；桌面头像说明优先置于菜单左侧，点击说明不关闭菜单，触控点击展开而不在合成焦点阶段提前展开。充值中心内原型状态通过MembershipPreview.getProfile()提供隔离profile，仅#/membership有效；membership-preview-change关闭旧说明并重置共享取消演示缓存、同步新首页头像。详情包含操作时使用非模态dialog角色；取消入口调用共享紧凑确认弹窗，确认仅更新本页按会员名称隔离的取消状态、现有触发器数据并发出membership-renewal-cancelled，新首页更新当前预设的续费布尔值和套餐说明，不改变天数。暂无账号存储/真实取消服务；刷新恢复默认，重新选择预设重置取消状态 |
 | 普通卡片 / 指标卡 / 作品卡片 | `au-card` / `td-stats` / `creator-video-card` | 团队、看板、创作主页 |
 | 开关 | `au-switch` + `role="switch"` + `aria-checked` | AI 水印 |
 | 操作弹窗 | `AccountUI.dialog()` + `au-compact-dialog` | 发票、说明、资料和安全操作；复杂安全流程保留表单结构，复用同一外壳样式 |

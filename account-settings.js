@@ -21,8 +21,7 @@ const accountDirty = () => JSON.stringify(accountPrefsDraft) !== JSON.stringify(
 function saveAccountProfile() {
   localStorage.setItem(ACCOUNT_SETTINGS_KEY, JSON.stringify(accountProfile));
   document.querySelectorAll(".avatar-button img, .avatar-profile img").forEach(img => { img.src = accountProfile.avatar; });
-  const tier = document.querySelector(".avatar-stat-card strong");
-  if (tier) tier.textContent = accountProfile.membership;
+  AccountUI.syncMembershipCard(document.querySelector('.avatar-stat-card'), accountProfile);
   syncEnterpriseDiscountBadge();
   const name = document.querySelector(".avatar-profile strong");
   if (name) name.textContent = accountProfile.nickname;
@@ -172,8 +171,7 @@ function openAccountModelPicker(trigger) {
     onClose:()=>{accountModelPicker=null;}
   });
 }
-const accountMenuTier = document.querySelector(".avatar-stat-card strong");
-if (accountMenuTier) accountMenuTier.textContent = accountProfile.membership;
+AccountUI.syncMembershipCard(document.querySelector('.avatar-stat-card'), accountProfile);
 
 function syncEnterpriseDiscountBadge() {
   const badge = document.getElementById("avatar-enterprise-badge");

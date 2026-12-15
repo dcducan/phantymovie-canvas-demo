@@ -4,24 +4,24 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PhanthyMovie · 新首页预览</title>
-  <link rel="stylesheet" href="./new-home.css?v=phai-smooth-return-24" />
+  <link rel="stylesheet" href="./new-home.css?v=membership-faq-heading-17" />
   <link rel="stylesheet" href="./notification-center.css?v=system-accent-1" />
   <link rel="stylesheet" href="./account-ui.css?v=28" />
-  <link rel="stylesheet" href="./account-components.css?v=21" />
+  <link rel="stylesheet" href="./account-components.css?v=membership-renewal-white-8" />
   <link rel="stylesheet" href="./account-menu.css?v=17" />
   <link rel="stylesheet" href="./new-home-account.css" />
   <link rel="stylesheet" href="./new-home-auth.css?v=nav-login-3" />
   <link rel="stylesheet" href="./my-projects.css?v=batch-selection-3" />
-  <script src="./account-components.js?v=7" defer></script>
+  <script src="./account-components.js?v=membership-inline-cancel-7" defer></script>
   <script src="./demo-auth.js?v=demo-auth-2" defer></script>
-  <script src="./new-home.js?v=phai-smooth-return-24" defer></script>
-  <script src="./notification-center.js?v=1" defer></script>
-  <script src="./new-home-account.js?v=security-preview-1" defer></script>
+  <script src="./new-home.js?v=membership-inactive-unified-9" defer></script>
+  <script src="./notification-center.js?v=membership-reminders-2" defer></script>
+  <script src="./new-home-account.js?v=membership-inactive-unified-9" defer></script>
   <link rel="stylesheet" href="./team-library.css?v=page-audit-9" />
   <link rel="stylesheet" href="./team-library-records.css?v=deposit-empty-icon-13" />
   <script src="./team-character-voices.js?v=preview-compact-2" defer></script>
   <script src="./team-library.js?v=deposit-empty-copy-14" defer></script>
-  <link rel="stylesheet" href="./home-header.css?v=credit-separator-1" />
+  <link rel="stylesheet" href="./home-header.css?v=account-actions-unified-3" />
   <link rel="stylesheet" href="./popup-surfaces.css?v=1" />
   <link rel="stylesheet" href="./home-components.css?v=sort-tabs-unified-1" />
   <link rel="stylesheet" href="./team-character-voices.css?v=voice-player-row-6" />
@@ -121,7 +121,7 @@
   </section>
   <header class="top-actions home-header-actions" aria-label="账户快捷操作">
     <button class="guest-login-button" id="guest-login-trigger" type="button" hidden>登录 / 注册</button>
-    <button class="credits home-header-credits" type="button" aria-label="星钻余额 2000，充值中心"><img class="credit-sparkle" src="./assets/new-home/credit-sparkle.svg" alt="" /><span>2000</span><span class="credit-divider" aria-hidden="true"></span><img src="./assets/new-home/cart.svg" alt="" /></button>
+    <button class="credits home-header-credits" type="button" aria-label="星钻余额 2000，会员超市" aria-controls="membership-view" title="会员超市"><img class="credit-sparkle" src="./assets/new-home/credit-sparkle.svg" alt="" /><span>2000</span><span class="credit-divider" aria-hidden="true"></span><img src="./assets/new-home/cart.svg" alt="" /></button>
     <div class="home-header-tools" role="group" aria-label="帮助与通知">
       <button class="home-header-book" type="button" aria-label="帮助" title="帮助"><img src="./assets/new-home/circle-question-mark.svg" alt="" /></button>
       <button class="notification home-header-notification" type="button" aria-label="提醒"><img src="./assets/new-home/bell.svg" alt="" /></button>
@@ -189,6 +189,59 @@
       <div class="recent-grid" id="recent-grid"></div>
     </section>
   </main>
+  <header class="membership-masthead" aria-label="充值中心导航">
+    <a class="membership-brand" href="./new-home.html#/home" aria-label="PhanthyMovie 返回首页"><img src="./assets/new-home/brand-mark.svg" alt="" /><img src="./assets/new-home/brand-wordmark.svg" alt="PhanthyMovie" /></a>
+    <span class="membership-brand-divider" aria-hidden="true"></span><span class="membership-page-name">充值中心</span>
+  </header>
+  <main class="membership-content" id="membership-view" aria-labelledby="membership-title" hidden>
+    <div class="membership-shell">
+      <div class="membership-heading">
+        <h1 id="membership-title">会员超市</h1>
+        <p>个人与企业共 7 档，按创作规模与团队需求灵活选择。每档享<strong>充值折扣</strong>（购买 / 充值星钻时的价格优惠）。</p>
+      </div>
+      <div class="membership-preview-toolbar"><label for="membership-preview-state">原型状态</label><select id="membership-preview-state" aria-describedby="membership-preview-hint"></select><span id="membership-preview-hint">仅切换展示</span></div>
+      <div class="membership-tabs" role="tablist" aria-label="会员类型">
+        <button id="membership-personal-tab" type="button" role="tab" aria-selected="true" aria-controls="membership-plans-panel" data-membership-tab="personal">创作会员</button>
+        <button id="membership-team-tab" type="button" role="tab" aria-selected="false" aria-controls="membership-plans-panel" tabindex="-1" data-membership-tab="team">团队版会员</button>
+      </div>
+      <section id="membership-plans-panel" role="tabpanel" aria-labelledby="membership-personal-tab">
+        <h2 class="membership-section-title"><span id="membership-edition">个人版</span><small id="membership-audience">创作者 / 小团队</small></h2>
+        <div class="membership-plans" id="membership-plans"></div>
+      </section>
+      <section class="membership-recharge" aria-labelledby="membership-recharge-title">
+        <div class="membership-heading">
+          <h2 id="membership-recharge-title">星钻充值</h2>
+          <p>单独充值 · 按量付费。基础比例 1 元 = 100 星钻，充值折扣跟随会员套餐档位。</p>
+        </div>
+        <div class="membership-recharge-grid">
+          <form id="membership-recharge-form" class="membership-recharge-card" novalidate>
+            <span class="membership-chip">自定义充值</span>
+            <label for="membership-amount">输入充值金额</label>
+            <div class="membership-amount-field"><input id="membership-amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" placeholder="0.00" aria-describedby="membership-recharge-hint membership-amount-error" /><span>元</span><output id="membership-diamonds" for="membership-amount">0 星钻</output></div>
+            <p class="membership-caption" id="membership-recharge-hint">当前按基础比例 1 元 = 100 星钻展示，会员折扣暂不参与计算。</p>
+            <p class="membership-amount-error" id="membership-amount-error" role="alert" hidden></p>
+            <button type="submit" class="membership-primary" id="membership-recharge-confirm" disabled>确认充值</button>
+          </form>
+          <div class="membership-recharge-card membership-enterprise">
+            <span class="membership-chip">企业级折扣</span><h3>专属方案</h3>
+            <p class="membership-caption">大额充值可联系官方申请企业级折扣与专属充值方案。</p>
+            <button type="button" class="membership-contact" id="membership-contact">联系官方</button>
+          </div>
+        </div>
+      </section>
+      <section class="membership-notes" aria-label="会员常见问题">
+        <div class="membership-heading"><h2>常见问题</h2></div>
+        <dl class="membership-faq">
+          <div><dt>Q：会员权益什么时候生效？</dt><dd>会员权益仅在会员周期内生效，过期未续费则无法享受该档位的会员权益。</dd></div>
+          <div><dt>Q：升级后，原会员剩余时长怎么办？</dt><dd>高等级会员优先生效，原会员剩余时长暂停保留；高等级会员失效后，原会员继续使用。会员权益与充值折扣以当前生效的档位为准。</dd></div>
+          <div><dt>Q：充值折扣是什么？</dt><dd>充值折扣为购买 / 充值星钻时的价格折扣。</dd></div>
+          <div><dt>Q：购买新套餐会清空已有星钻吗？</dt><dd>不会，已有星钻保留，不受会员升级影响。</dd></div>
+          <div><dt>Q：可以单独充值星钻吗？</dt><dd>可以，比例为 1 元 = 100 星钻；大额充值可联系官方申请企业级折扣与专属方案。</dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+
   <main class="my-projects-content" id="my-projects-view" hidden>
     <div class="my-projects-toolbar">
       <h1>我的项目</h1>
@@ -518,6 +571,29 @@
     <p id="character-voice-delete-message" class="home-ui-dialog-body"></p><p class="home-ui-dialog-caption">仅移除角色的默认声音，角色图片及已有项目内容会保留。</p>
     <p id="character-voice-delete-error" class="home-ui-dialog-error" role="alert" hidden></p>
     <div class="dialog-footer"><button type="button" class="home-ui-button is-secondary" data-cancel-voice-delete>取消</button><button type="button" id="character-voice-delete-confirm" class="home-ui-button is-primary">删除声音</button></div>
+  </dialog>
+  <dialog id="membership-purchase-dialog" class="home-ui-dialog membership-purchase-dialog" aria-labelledby="membership-purchase-title">
+    <form id="membership-purchase-form">
+      <div class="membership-purchase-heading dialog-heading"><h2 id="membership-purchase-title" class="home-ui-dialog-title">开通会员</h2><button type="button" data-close-membership-purchase aria-label="关闭">×</button></div>
+      <div class="membership-purchase-body">
+        <div class="membership-purchase-plan"><div><strong id="membership-purchase-plan-name"></strong><span id="membership-purchase-plan-detail"></span></div><span id="membership-purchase-discount"></span></div>
+        <fieldset class="membership-purchase-method"><legend>购买方式</legend><div class="membership-method-options">
+          <label><input type="radio" name="membership-method" value="once" checked /><span><strong>单次购买</strong></span></label>
+          <label><input type="radio" name="membership-method" value="auto" /><span><strong>连续包月</strong></span></label>
+        </div></fieldset>
+        <fieldset class="membership-purchase-duration" id="membership-duration-options"><legend>开通时长</legend><div class="membership-duration-options">
+          <label><input type="radio" name="membership-months" value="1" checked /><span><strong>1 个月</strong></span></label>
+          <label><input type="radio" name="membership-months" value="3" /><span><strong>3 个月</strong></span></label>
+          <label><input type="radio" name="membership-months" value="6" /><span><strong>6 个月</strong></span></label>
+          <label><input type="radio" name="membership-months" value="12" /><span><strong>12 个月</strong></span></label>
+        </div></fieldset>
+        <div class="membership-auto-note" id="membership-auto-note" hidden><strong>每 30 天自动续费一次</strong><p id="membership-auto-price"></p><span>关闭自动续费后，已购买的会员时长不受影响。</span></div>
+        <div class="membership-purchase-summary" aria-live="polite"><div><span>开通时长</span><strong id="membership-summary-duration"></strong></div><div><span id="membership-summary-diamonds-label">本次获得星钻</span><strong id="membership-summary-diamonds"></strong></div><div><span>充值折扣</span><strong id="membership-summary-discount"></strong></div><div class="membership-summary-total"><span id="membership-summary-total-label">合计</span><strong id="membership-summary-total"></strong></div></div>
+        <p class="membership-purchase-hint" id="membership-purchase-hint">单次付款，不会自动续费。1 个月按 30 天展示，多月按月价计算。</p>
+        <label class="membership-renew-consent" id="membership-renew-consent" hidden><input type="checkbox" id="membership-renew-agree" /><span id="membership-renew-consent-text"></span></label>
+      </div>
+      <div class="membership-purchase-footer"><button type="button" class="home-ui-button is-secondary" data-close-membership-purchase>取消</button><button type="submit" class="home-ui-button is-primary" id="membership-purchase-confirm">确认开通</button></div>
+    </form>
   </dialog>
   <dialog id="home-dialog" class="home-ui-dialog"><div class="dialog-heading"><h2 id="dialog-title"></h2><button class="close-dialog" aria-label="关闭">×</button></div><div id="dialog-content"></div><div class="dialog-footer"><button class="close-dialog home-ui-button is-secondary">关闭</button></div></dialog>
   <dialog id="capability-dialog" class="capability-dialog" aria-labelledby="capability-dialog-title" aria-describedby="capability-dialog-description">

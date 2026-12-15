@@ -1366,6 +1366,190 @@
   document.querySelectorAll('[data-my-project-create]').forEach(button => button.addEventListener('click', () => {
     openProjectCreateDialog('canvas');
   }));
+  // Membership supermarket: display-only data; never changes membership or balances.
+  const membershipCatalog = {
+    personal: [
+      { name: '标准版', price: 199, diamonds: 22000, discount: '9折', benefits: ['全功能解锁', 'Seedance 2.0 VIP（1080P）', '去除平台水印', '会员专享 · 无限次加速'] },
+      { name: '进阶版', price: 899, diamonds: 105000, discount: '85折', benefits: ['全功能解锁 · 新模型最先体验', 'Seedance 2.0 VIP（1080P）', '去除平台水印', '无限并发 · 单条免排队'] },
+      { name: '专业版', price: 2999, diamonds: 370000, discount: '8折', badge: '推荐', benefits: ['全功能解锁 · 新模型最先体验', 'Seedance 2.0 VIP（4K）', '去除平台水印', '无限并发 · 单条免排队'] }
+    ],
+    team: [
+      { name: '高级版', price: 999, diamonds: 117000, discount: '85折', benefits: ['含个人进阶版全部权益'], collaboration: ['多人画布协作', '团队共享资产库'], management: ['子账号管理 · 星钻用量管控', '项目权限管理', '团队人数 6 人'] },
+      { name: '豪华版', price: 4999, diamonds: 620000, discount: '8折', benefits: ['含个人专业版全部权益'], collaboration: ['多人画布协作', '团队共享资产库'], management: ['子账号管理 · 星钻用量管控', '项目权限管理', '团队人数 15 人'] },
+      { name: '大师版', price: 9999, diamonds: 1330000, discount: '75折', benefits: ['含豪华版全部权益'], collaboration: ['多人画布协作', '团队共享资产库'], management: ['子账号管理 · 星钻用量管控', '项目权限管理', '团队人数 20 人'] },
+      { name: '至尊版', price: 29999, diamonds: 4280000, discount: '7折', badge: '旗舰', benefits: ['含大师版全部权益'], collaboration: ['多人画布协作', '团队共享资产库'], management: ['子账号管理 · 星钻用量管控', '项目权限管理', '团队人数无上限'] }
+    ]
+  };
+  const membershipTabs = [...document.querySelectorAll('[data-membership-tab]')];
+  const membershipPlans = document.querySelector('#membership-plans');
+  const membershipAmount = document.querySelector('#membership-amount');
+  // Isolated prototype states: no storage writes, purchase or subscription side effects.
+  const membershipPreviewStates = {
+    none: { label: '未开通会员', kind: 'personal', name: '', days: 0 },
+    standard: { label: '已开通标准版 · 24天', kind: 'personal', name: '标准版', days: 24 },
+    advanced: { label: '已开通进阶版 · 29天', kind: 'personal', name: '进阶版', days: 29 },
+    multi: { label: '进阶版多月购买 · 89天', kind: 'personal', name: '进阶版', days: 89 },
+    auto: { label: '进阶版连续包月', kind: 'personal', name: '进阶版', days: 29, autoRenew: true },
+    queued: { label: '进阶版生效 · 标准版待恢复', kind: 'personal', name: '进阶版', days: 29, queued: [{ name: '个人标准版', days: 24 }] },
+    'queued-auto': { label: '进阶版包月 · 标准版待恢复', kind: 'personal', name: '进阶版', days: 29, autoRenew: true, queued: [{ name: '个人标准版', days: 24 }] },
+    restored: { label: '进阶版到期 · 已恢复标准版', kind: 'personal', name: '标准版', days: 24, restored: true },
+    team: { label: '已开通团队豪华版 · 29天', kind: 'team', name: '豪华版', days: 29 }
+  };
+  const membershipPreviewSelect = document.querySelector('#membership-preview-state');
+  let membershipPreviewKey = 'queued-auto';
+  let membershipPreviewRenewalCancelled = false;
+  const membershipPreviewState = () => ({...membershipPreviewStates[membershipPreviewKey],autoRenew:membershipPreviewStates[membershipPreviewKey].autoRenew===true&&!membershipPreviewRenewalCancelled});
+  const membershipFullName = state => `${state.kind === 'team' ? '团队' : '个人'}${state.name}`;
+  function membershipPreviewProfile() {
+    const state = membershipPreviewState();
+    return {membershipSchedule: {current: {name: state.name ? membershipFullName(state) : '未开通会员', days: state.days}, queued: state.queued || [], autoRenew: state.autoRenew === true}};
+  }
+  window.MembershipPreview = {getProfile: () => location.hash === '#/membership' ? membershipPreviewProfile() : null};
+  membershipPreviewSelect.innerHTML = Object.entries(membershipPreviewStates).map(([value, state]) => `<option value="${value}">${state.label}</option>`).join('');
+  membershipPreviewSelect.value = membershipPreviewKey;
+  membershipPreviewSelect.addEventListener('change', () => {
+    membershipPreviewKey = membershipPreviewSelect.value;
+    membershipPreviewRenewalCancelled = false;
+    if (membershipPurchaseDialog.open) membershipPurchaseDialog.close();
+    renderMembership(membershipPreviewState().kind);
+    window.dispatchEvent(new Event('membership-preview-change'));
+  });
+  window.addEventListener('membership-renewal-cancelled',event=>{
+    if(location.hash!=='#/membership'||event.detail.current.name!==membershipFullName(membershipPreviewState()))return;
+    membershipPreviewRenewalCancelled=true;
+    renderMembership(document.querySelector('[data-membership-tab][aria-selected="true"]').dataset.membershipTab);
+  });
+  function canPurchaseMembership(plan) {
+    const state = membershipPreviewState();
+    const current = membershipCatalog[state.kind].find(item => item.name === state.name);
+    return !!plan && (!current || state.days <= 0 || plan.price >= current.price);
+  }
+  function renderMembership(kind = 'personal') {
+    membershipTabs.forEach(tab => {
+      const active = tab.dataset.membershipTab === kind;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+    });
+    document.querySelector('#membership-plans-panel').setAttribute('aria-labelledby', `membership-${kind}-tab`);
+    document.querySelector('#membership-edition').textContent = kind === 'team' ? '企业版' : '个人版';
+    document.querySelector('#membership-audience').textContent = kind === 'team' ? '团队协作 / 管理' : '创作者 / 小团队';
+    membershipPlans.classList.toggle('is-team', kind === 'team');
+    const list = items => `<ul>${items.map(item => `<li>${item}</li>`).join('')}</ul>`;
+    const state = membershipPreviewState(), active = !!state.name && state.days > 0;
+    membershipPlans.innerHTML = membershipCatalog[kind].map(plan => {
+      const sameKind = state.kind === kind, current = active && sameKind && plan.name === state.name;
+      const lower = !canPurchaseMembership(plan);
+      const badge = current ? '当前会员' : plan.badge;
+      const button = lower ? '立即开通' : current ? '续费' : active ? '立即升级' : '立即开通';
+      const caption = lower ? '' : current ? `剩余 ${state.days} 天${state.autoRenew ? ' · 连续包月中' : ''}` : active ? '开通后优先生效，原会员时长保留' : '';
+      return `<article class="membership-plan${current ? ' is-current' : ''}" data-plan-name="${plan.name}">
+      ${badge ? `<span class="membership-plan-badge">${badge}</span>` : ''}
+      <span class="membership-chip">${plan.name}</span>
+      <p class="membership-price"><strong>${plan.price}</strong><span>元 / 月</span></p>
+      <p class="membership-caption membership-grant">直充 ${plan.price} 元，一次性发放 <strong>${plan.diamonds.toLocaleString('en-US')}</strong> 星钻</p>
+      <div class="membership-discount"><span>充值折扣</span><strong>${plan.discount}</strong></div>
+      <div class="membership-benefits"><h3>核心权益</h3>${list(plan.benefits)}${plan.collaboration ? `<h3>协作效率</h3>${list(plan.collaboration)}<h3>团队管理</h3>${list(plan.management)}` : ''}</div>
+      <button type="button" class="membership-primary" data-membership-open="${plan.name}" aria-haspopup="dialog" aria-controls="membership-purchase-dialog"${lower ? ' disabled' : ''}>${button}</button>
+      <p class="membership-plan-state">${caption}</p>
+    </article>`;
+    }).join('');
+  }
+  membershipTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => renderMembership(tab.dataset.membershipTab));
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? membershipTabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + membershipTabs.length) % membershipTabs.length;
+      membershipTabs[next].click();
+      membershipTabs[next].focus();
+    });
+  });
+  function updateMembershipRecharge() {
+    const amount = Number(membershipAmount.value);
+    const valid = membershipAmount.value.trim() !== '' && membershipAmount.validity.valid && Number.isFinite(amount) && amount > 0 && amount <= 1000000;
+    document.querySelector('#membership-diamonds').textContent = `${valid ? Math.floor(amount * 100).toLocaleString('en-US') : '0'} 星钻`;
+    document.querySelector('#membership-recharge-confirm').disabled = !valid;
+    const error = document.querySelector('#membership-amount-error');
+    error.hidden = valid || (membershipAmount.value === '' && !membershipAmount.validity.badInput);
+    error.textContent = '请输入 0.01 至 1,000,000 元的金额，最多保留两位小数。';
+    membershipAmount.setAttribute('aria-invalid', String(!error.hidden));
+    return valid;
+  }
+  membershipAmount.addEventListener('input', updateMembershipRecharge);
+  const membershipPurchaseDialog = document.querySelector('#membership-purchase-dialog');
+  const membershipPurchaseForm = document.querySelector('#membership-purchase-form');
+  const membershipRenewAgree = document.querySelector('#membership-renew-agree');
+  let membershipPurchasePlan = null;
+  let membershipPurchaseOpener = null;
+  function updateMembershipPurchase() {
+    if (!membershipPurchasePlan) return;
+    const auto = membershipPurchaseForm.elements['membership-method'].value === 'auto';
+    const months = auto ? 1 : Number(membershipPurchaseForm.elements['membership-months'].value);
+    const plan = membershipPurchasePlan;
+    const money = value => `¥${value.toLocaleString('en-US')}`;
+    document.querySelector('#membership-duration-options').hidden = auto;
+    document.querySelector('#membership-auto-note').hidden = !auto;
+    document.querySelector('#membership-renew-consent').hidden = !auto;
+    document.querySelector('#membership-auto-price').textContent = `首期 ${money(plan.price)}，之后每期 ${money(plan.price)}，每期获得 ${plan.diamonds.toLocaleString('en-US')} 星钻。`;
+    document.querySelector('#membership-summary-duration').textContent = auto ? '连续包月 · 每期 30 天' : `${months} 个月 · ${months * 30} 天`;
+    document.querySelector('#membership-summary-diamonds-label').textContent = auto ? '首期获得星钻' : '本次获得星钻';
+    document.querySelector('#membership-summary-diamonds').textContent = `${(plan.diamonds * months).toLocaleString('en-US')} 星钻`;
+    document.querySelector('#membership-summary-discount').textContent = plan.discount;
+    document.querySelector('#membership-summary-total-label').textContent = auto ? '首期合计' : '合计';
+    document.querySelector('#membership-summary-total').textContent = money(plan.price * months);
+    document.querySelector('#membership-purchase-hint').hidden = auto;
+    document.querySelector('#membership-purchase-hint').textContent = '单次付款，不会自动续费。1 个月按 30 天展示，多月按月价计算。';
+    document.querySelector('#membership-renew-consent-text').textContent = `我已了解连续包月规则：首期及后续每 30 天 ${money(plan.price)}，按同档位续费，不自动升级；续费前提醒，可在扣款前关闭自动续费。`;
+    const confirm = document.querySelector('#membership-purchase-confirm');
+    const renewing = document.querySelector('#membership-purchase-title').textContent === '续费会员';
+    confirm.textContent = auto ? '确认开通连续包月' : `确认${renewing ? '续费' : '开通'} ${months} 个月`;
+    confirm.disabled = auto && !membershipRenewAgree.checked;
+  }
+  function openMembershipPurchase(plan, opener) {
+    if (!canPurchaseMembership(plan)) return;
+    membershipPurchasePlan = plan;
+    membershipPurchaseOpener = opener;
+    membershipPurchaseForm.reset();
+    const state = membershipPreviewState();
+    const sameKind = membershipCatalog[state.kind].includes(plan);
+    const renewing = sameKind && state.name === plan.name && state.days > 0;
+    document.querySelector('#membership-purchase-title').textContent = renewing ? '续费会员' : '开通会员';
+    document.querySelector('#membership-purchase-plan-name').textContent = plan.name;
+    const team = membershipCatalog.team.includes(plan);
+    document.querySelector('#membership-purchase-plan-detail').textContent = `${team ? '团队版会员' : '创作会员'} · ¥${plan.price.toLocaleString('en-US')} / 月`;
+    document.querySelector('#membership-purchase-discount').textContent = `充值 ${plan.discount}`;
+    updateMembershipPurchase();
+    membershipPurchaseDialog.showModal();
+  }
+  membershipPurchaseForm.addEventListener('change', event => {
+    if (event.target.name === 'membership-method') membershipRenewAgree.checked = false;
+    updateMembershipPurchase();
+  });
+  membershipPlans.addEventListener('click', event => {
+    const button = event.target.closest('[data-membership-open]');
+    if (button) openMembershipPurchase(Object.values(membershipCatalog).flat().find(plan => plan.name === button.dataset.membershipOpen), button);
+  });
+  membershipPurchaseDialog.querySelectorAll('[data-close-membership-purchase]').forEach(button => button.addEventListener('click', () => membershipPurchaseDialog.close()));
+  membershipPurchaseDialog.addEventListener('click', event => {
+    if (event.target !== membershipPurchaseDialog) return;
+    const rect = membershipPurchaseDialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) membershipPurchaseDialog.close();
+  });
+  membershipPurchaseDialog.addEventListener('close', () => membershipPurchaseOpener?.focus());
+  membershipPurchaseForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!canPurchaseMembership(membershipPurchasePlan)) return;
+    const auto = membershipPurchaseForm.elements['membership-method'].value === 'auto';
+    if (auto && !membershipRenewAgree.checked) return;
+    toast('当前仅展示购买方案，暂未接入支付或自动续费服务。');
+  });
+  window.addEventListener('hashchange', () => { if (membershipPurchaseDialog.open) membershipPurchaseDialog.close(); });
+  document.querySelector('#membership-recharge-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (updateMembershipRecharge()) toast('当前仅展示充值金额与星钻换算，暂未接入充值与支付。');
+  });
+  document.querySelector('#membership-contact').addEventListener('click', () => toast('企业专属方案需联系官方，当前暂未接入客服服务。'));
+  renderMembership(membershipPreviewState().kind);
   const homeMain = document.querySelector('.main-content');
   const composerGroup = document.querySelector('.composer-group');
   const homeCreation = document.querySelector('.creation');
@@ -1388,7 +1572,14 @@
     const isProjects = location.hash === '#/projects';
     const isTeam = location.hash === '#/team-assets';
     const isMaterials = location.hash === '#/materials';
-    const view = isAgent ? 'agent' : isAuto ? 'auto' : isProjects ? 'projects' : isTeam ? 'team' : isMaterials ? 'materials' : 'home';
+    const isMembership = location.hash === '#/membership';
+    const view = isMembership ? 'membership' : isAgent ? 'agent' : isAuto ? 'auto' : isProjects ? 'projects' : isTeam ? 'team' : isMaterials ? 'materials' : 'home';
+    document.querySelector('#membership-view').hidden = !isMembership;
+    document.body.classList.toggle('is-membership', isMembership);
+    const membershipEntry = document.querySelector('.top-actions .credits');
+    membershipEntry.classList.toggle('active', isMembership);
+    if (isMembership) membershipEntry.setAttribute('aria-current', 'page');
+    else membershipEntry.removeAttribute('aria-current');
     if (previousView === 'home' && view !== 'home') {
       homeScroll = window.scrollY;
       homeMode = mode;
@@ -1429,7 +1620,7 @@
       if (active) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     }
-    document.title = isAgent ? 'Movie Agent · PhanthyMovie' : isAuto ? '一键成片 · PhanthyMovie' : isProjects ? '我的项目 · PhanthyMovie' : isTeam ? '团队资产库 · PhanthyMovie' : isMaterials ? '素材广场 · PhanthyMovie' : 'PhanthyMovie · 新首页预览';
+    document.title = isMembership ? '会员超市 · PhanthyMovie' : isAgent ? 'Movie Agent · PhanthyMovie' : isAuto ? '一键成片 · PhanthyMovie' : isProjects ? '我的项目 · PhanthyMovie' : isTeam ? '团队资产库 · PhanthyMovie' : isMaterials ? '素材广场 · PhanthyMovie' : 'PhanthyMovie · 新首页预览';
     if (isAgent && !agentFrame.hasAttribute('src')) {
       agentFrame.src = './index.html?embed=movie-agent&v=phai-preset-1#/movie-agent';
     } else if (isAgent && previousView !== 'agent') {

@@ -1,4 +1,4 @@
-/* Shared account primitives; no account state or persistence lives here. */
+/* Shared account primitives with display-only interaction state; no account persistence. */
 const AccountUI = (() => {
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const paths = {
@@ -87,10 +87,99 @@ const AccountUI = (() => {
     const row = (kind, label) => `<div class="as-detail-row"><span>${label}</span><strong>${escape(profile[kind] || '未绑定')}</strong><button type="button" data-account-security-action="${kind}">${profile[kind] ? '换绑' : '绑定'}</button></div>`;
     return `<section class="as-card as-security-card"><div class="as-card-heading as-security-heading"><h2>账号与安全</h2>${isSub?'':`<button type="button" class="as-model-trigger as-security-preview" data-security-preview aria-label="预览账号安全状态" aria-haspopup="listbox" aria-expanded="false"><span>${escape(previewLabel)}</span><span aria-hidden="true">⌄</span></button>`}</div>${isSub?`<div class="as-detail-row"><span>账号</span><strong>${escape(profile.account)}</strong><button type="button" data-account-action="copy">复制</button><button type="button" data-account-edit="account">修改</button></div><div class="as-detail-row"><span>所属团队</span><strong>${escape(profile.team)}</strong></div>`:`<div class="as-detail-row"><span>账号</span><strong>${escape(profile.loginAccount || profile.phone || profile.email || '未设置')}</strong><button type="button" data-account-security-action="account">修改</button></div>`+row('phone','手机号')+row('email','邮箱')}<div class="as-detail-row"><span>登录密码</span><strong>${profile.passwordSet?'已设置':'未设置'}</strong><button type="button" data-account-security-action="password">${profile.passwordSet?'修改':'设置'}</button></div></section>`;
   }
+  // Display-only membership schedule; consumers may supply membershipSchedule.
+  const membershipDemo = {current:{name:'个人进阶版',days:29},queued:[{name:'个人标准版',days:24}],autoRenew:true};
+  const cancelledMembershipRenewals = new Set();
+  function membershipState(profile={}) {
+    const source=profile.membershipSchedule || membershipDemo;
+    const days=value=>Math.max(0,Math.floor(Number(value)||0));
+    return {current:{name:String(source.current?.name || membershipDemo.current.name),days:days(source.current?.days)},queued:(Array.isArray(source.queued)?source.queued:[]).filter(item=>Number(item.days)>0).map(item=>({name:String(item.name || '会员'),days:days(item.days)})),autoRenew:source.autoRenew===true&&!cancelledMembershipRenewals.has(String(source.current?.name || membershipDemo.current.name))};
+  }
+  function membershipValue(profile={},className='') {
+    const state=membershipState(profile);
+    return `<button type="button" class="au-membership-trigger ${escape(className)}" data-membership-detail="${escape(JSON.stringify(state))}" aria-label="${escape(state.current.name)}，剩余${state.current.days}天，查看会员详情"><strong>${escape(state.current.name)}<svg class="au-membership-help" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .4c0 1.7-2.5 2-2.5 3.6M12 17h.01"/></svg></strong><span>${state.current.days}天</span></button>`;
+  }
+  function syncMembershipCard(card,profile={}) {
+    if (!card) return;
+    card.innerHTML=membershipValue(profile);
+  }
+  let membershipTip=null,membershipAnchor=null,membershipHideTimer;
+  function closeMembershipTip() {
+    clearTimeout(membershipHideTimer);
+    if(membershipTip?.matches(':popover-open'))membershipTip.hidePopover();
+    membershipAnchor?.removeAttribute('aria-describedby');
+    membershipAnchor=null;
+  }
+  function positionMembershipTip() {
+    if(!membershipAnchor?.isConnected || !membershipAnchor.getClientRects().length){closeMembershipTip();return;}
+    const r=membershipAnchor.getBoundingClientRect(),tip=membershipTip.getBoundingClientRect(),gap=8,margin=12;
+    if(r.bottom<=0 || r.top>=innerHeight){closeMembershipTip();return;}
+    const panel=membershipAnchor.closest('.avatar-panel'),panelRect=panel?.getBoundingClientRect();
+    const beside=panelRect && panelRect.left-tip.width-gap>=margin;
+    membershipTip.style.left=`${Math.max(margin,Math.min(beside?panelRect.left-tip.width-gap:r.left,innerWidth-tip.width-margin))}px`;
+    const below=innerHeight-r.bottom-gap-margin,up=below<tip.height&&r.top-margin-gap>below;
+    membershipTip.style.top=`${Math.max(margin,Math.min(beside?r.top:(up?r.top-tip.height-gap:r.bottom+gap),innerHeight-tip.height-margin))}px`;
+  }
+  function openMembershipTip(anchor) {
+    clearTimeout(membershipHideTimer);
+    if(membershipAnchor===anchor && membershipTip?.matches(':popover-open'))return;
+    closeMembershipTip();
+    let state;try{state=JSON.parse(anchor.dataset.membershipDetail);}catch{return;}
+    if(!membershipTip){
+      membershipTip=document.createElement('div');membershipTip.id='au-membership-tooltip';membershipTip.className='au-membership-tooltip au-scope';membershipTip.setAttribute('role','dialog');membershipTip.setAttribute('aria-label','会员详情');membershipTip.setAttribute('popover','manual');document.body.append(membershipTip);
+      // Reading/clicking this detached layer must not dismiss its parent avatar menu.
+      membershipTip.addEventListener('click',event=>{event.stopPropagation();if(event.target.closest('[data-cancel-membership-renewal]'))confirmMembershipRenewalCancellation();});
+      membershipTip.addEventListener('pointerenter',()=>clearTimeout(membershipHideTimer));
+      membershipTip.addEventListener('focusin',()=>clearTimeout(membershipHideTimer));
+      membershipTip.addEventListener('focusout',event=>{if(!membershipTip.contains(event.relatedTarget))membershipHideTimer=setTimeout(closeMembershipTip,160);});
+      membershipTip.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch'&&!membershipTip.contains(document.activeElement))membershipHideTimer=setTimeout(closeMembershipTip,160);});
+    }
+    membershipAnchor=anchor;
+    const queued=state.queued || [];
+    membershipTip.innerHTML=`<div class="au-membership-tip-heading"><strong>会员详情</strong><div class="au-membership-renewal-group"><span class="au-membership-renewal${state.autoRenew?' is-renewing':''}">${state.autoRenew?'连续包月中':'未开启自动续费'}</span>${state.autoRenew?'<button type="button" class="au-link au-membership-cancel" data-cancel-membership-renewal>取消</button>':''}</div></div><div class="au-membership-tip-row"><div><strong>${escape(state.current.name)}</strong><span>当前生效</span></div><strong>剩余 ${Number(state.current.days)} 天</strong></div>${queued.map(item=>`<div class="au-membership-tip-row is-queued"><div><strong>${escape(item.name)}</strong><span>高等级会员失效后生效</span></div><strong>剩余 ${Number(item.days)} 天</strong></div>`).join('')}`;
+    anchor.setAttribute('aria-describedby',membershipTip.id);membershipTip.showPopover();positionMembershipTip();
+  }
+  function confirmMembershipRenewalCancellation() {
+    const anchor=membershipAnchor;
+    if(!anchor)return;
+    let current;try{current=JSON.parse(anchor.dataset.membershipDetail);}catch{return;}
+    if(!current.autoRenew)return;
+    const inAvatar=!!anchor.closest('#avatar-panel');
+    closeMembershipTip();
+    const confirmation=dialog({id:'au-cancel-membership-renewal',title:'取消连续包月？',className:'au-compact-dialog',body:'<p class="au-hint">取消后不再自动扣款，已购买的会员时长不受影响。</p>',footer:'<button type="button" class="au-button is-secondary" data-center-close>暂不取消</button><button type="button" class="au-button" data-confirm-cancel-renewal>确认取消</button>'});
+    // Modal interaction must not be treated as an outside click/Escape by the avatar menu.
+    confirmation.addEventListener('click',event=>event.stopPropagation());
+    confirmation.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
+    confirmation.querySelector('[data-confirm-cancel-renewal]').onclick=()=>{
+      current.autoRenew=false;
+      cancelledMembershipRenewals.add(current.current.name);
+      document.querySelectorAll('.au-membership-trigger').forEach(trigger=>{let data;try{data=JSON.parse(trigger.dataset.membershipDetail);}catch{return;}if(data.current.name===current.current.name){data.autoRenew=false;trigger.dataset.membershipDetail=JSON.stringify(data);}});
+      window.dispatchEvent(new CustomEvent('membership-renewal-cancelled',{detail:current}));
+      confirmation.close();
+    };
+    confirmation.addEventListener('close',()=>{
+      const nextAnchor=anchor.isConnected?anchor:document.querySelector(inAvatar?'#avatar-panel .au-membership-trigger':'.wl-member-value.au-membership-trigger');
+      if(nextAnchor?.getClientRects().length){nextAnchor.focus({preventScroll:true});openMembershipTip(nextAnchor);}
+    },{once:true});
+  }
+  document.addEventListener('pointerover',event=>{const anchor=event.target.closest('.au-membership-trigger');if(anchor&&event.pointerType!=='touch')openMembershipTip(anchor);});
+  document.addEventListener('pointerout',event=>{const anchor=event.target.closest('.au-membership-trigger');if(event.pointerType!=='touch'&&anchor&&anchor===membershipAnchor&&!anchor.contains(event.relatedTarget))membershipHideTimer=setTimeout(closeMembershipTip,160);});
+  // Touch focus precedes its synthesized click; opening here can cover the tap target.
+  let membershipTouchFocus=false;
+  document.addEventListener('pointerdown',event=>{membershipTouchFocus=event.pointerType==='touch';},true);
+  document.addEventListener('keydown',()=>{membershipTouchFocus=false;},true);
+  document.addEventListener('focusin',event=>{const anchor=event.target.closest('.au-membership-trigger');if(anchor&&!membershipTouchFocus)openMembershipTip(anchor);});
+  document.addEventListener('focusout',event=>{const anchor=event.target.closest('.au-membership-trigger');if(!membershipTouchFocus&&anchor&&anchor===membershipAnchor&&!membershipTip?.matches(':hover')&&!membershipTip?.contains(event.relatedTarget))membershipHideTimer=setTimeout(closeMembershipTip,160);});
+  document.addEventListener('click',event=>{const anchor=event.target.closest('.au-membership-trigger');if(anchor){openMembershipTip(anchor);return;}if(!membershipTip?.contains(event.target))closeMembershipTip();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&membershipAnchor){event.preventDefault();event.stopImmediatePropagation();closeMembershipTip();}},true);
+  window.addEventListener('resize',()=>{if(membershipAnchor)positionMembershipTip();});
+  window.addEventListener('scroll',()=>{if(membershipAnchor)positionMembershipTip();},true);
+  window.addEventListener('hashchange',closeMembershipTip);
+  window.addEventListener('membership-preview-change',()=>{cancelledMembershipRenewals.clear();closeMembershipTip();});
   function walletSummary(profile, summary, visible=true) {
     const amount=value=>visible?Number(value).toLocaleString('zh-CN'):'••••';
     const badge=profile.enterpriseDiscount===true?`<span class="wl-enterprise-label">${icon('enterprise')}企业级折扣</span>`:'';
-    return `<section class="wl-balance wl-summary"><div class="wl-summary-member"><span class="wl-metric-label">当前会员</span><div class="wl-member-value"><strong>${escape(profile.membership||'个人标准版')}</strong><span>578天</span></div>${badge}</div><div class="wl-summary-metric"><span class="wl-metric-label">团队星钻余额 <button type="button" class="wl-visibility" data-wallet-action="visibility" aria-label="${visible?'隐藏余额':'显示余额'}" aria-pressed="${visible}">${icon(visible?'eye':'eyeClosed')}</button></span><strong>${amount(summary.total)}</strong><small>星钻</small></div><div class="wl-summary-metric"><span class="wl-metric-label">可分配金额</span><strong>${amount(summary.available)}</strong><small>星钻</small></div><button type="button" class="au-button au-recharge-button" data-wallet-action="recharge">${icon('gift')}<span>充值中心</span></button></section>`;
+    return `<section class="wl-balance wl-summary"><div class="wl-summary-member"><span class="wl-metric-label">当前会员</span>${membershipValue(profile,'wl-member-value')}${badge}</div><div class="wl-summary-metric"><span class="wl-metric-label">团队星钻余额 <button type="button" class="wl-visibility" data-wallet-action="visibility" aria-label="${visible?'隐藏余额':'显示余额'}" aria-pressed="${visible}">${icon(visible?'eye':'eyeClosed')}</button></span><strong>${amount(summary.total)}</strong><small>星钻</small></div><div class="wl-summary-metric"><span class="wl-metric-label">可分配金额</span><strong>${amount(summary.available)}</strong><small>星钻</small></div><button type="button" class="au-button au-recharge-button" data-wallet-action="recharge">${icon('gift')}<span>充值中心</span></button></section>`;
   }
   function nextMemberAccount(prefix, members) {
     const used=new Set(members.map(member=>member.account));let serial=1,account;
@@ -107,5 +196,5 @@ const AccountUI = (() => {
       let opened;trigger.onclick=()=>{if(opened){opened.close();return;}opened=select({trigger,id:`${native.id}-menu`,value:native.value,options:[...native.options].filter(option=>!option.disabled).map(option=>({value:option.value,label:option.textContent})),onSelect:value=>{native.value=value;native.dispatchEvent(new Event('change',{bubbles:true}));trigger.focus({preventScroll:true});},onClose:()=>opened=null});};
     });
   }
-  return {escape,icon,dialog,select,multiSelect,togglePassword,profile,securitySummary,walletSummary,enhanceSelects,nextMemberAccount};
+  return {escape,icon,dialog,select,multiSelect,togglePassword,profile,securitySummary,walletSummary,enhanceSelects,nextMemberAccount,membershipState,membershipValue,syncMembershipCard};
 })();

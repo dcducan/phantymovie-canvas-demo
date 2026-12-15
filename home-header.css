@@ -1,10 +1,10 @@
-/* Shared quick actions for the new home and project homes. */
-:is(.new-home-preview, .project-home-active) .home-header-actions {
+/* Shared quick actions for the new home, project homes and avatar-menu account pages. */
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-:is(.new-home-preview, .project-home-active) .home-header-credits {
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-credits {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -18,10 +18,10 @@
   font-weight: 400;
   white-space: nowrap;
 }
-:is(.new-home-preview, .project-home-active) .home-header-credits img { width: 16px; height: 16px; }
-:is(.new-home-preview, .project-home-active) .home-header-credits .credit-sparkle { width: 12px; height: 12px; margin-right: 4px; }
-:is(.new-home-preview, .project-home-active) .home-header-credits .credit-divider { display: block; flex: none; width: 1px; height: 16px; margin: 0 12px; background: #ffffff38; }
-:is(.new-home-preview, .project-home-active) .home-header-notification {
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-credits img { width: 16px; height: 16px; }
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-credits .credit-sparkle { width: 12px; height: 12px; margin-right: 4px; }
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-credits .credit-divider { display: block; flex: none; width: 1px; height: 16px; margin: 0 12px; background: #ffffff38; }
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-notification {
   display: grid;
   place-items: center;
   width: 36px;
@@ -32,15 +32,15 @@
   background: #181818;
   opacity: 1;
 }
-:is(.new-home-preview, .project-home-active) .home-header-notification img { width: 16px; height: 16px; }
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-notification img { width: 16px; height: 16px; }
 .home-header-tools { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; border-radius: 8px; background: #181818; }
 .home-header-tools::after { content: ""; position: absolute; left: 50%; top: 50%; width: 1px; height: 16px; transform: translateY(-50%); background: #ffffff12; pointer-events: none; }
 .home-header-book { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px 0 0 8px; background: transparent; color: #fff; cursor: pointer; }
 .home-header-book img { display: block; width: 16px; height: 16px; }
-:is(.new-home-preview, .project-home-active) .home-header-tools .home-header-notification { border-radius: 0 8px 8px 0; background: transparent; }
-:is(.new-home-preview, .project-home-active) .home-header-tools button:hover { background: #ffffff08; }
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-tools .home-header-notification { border-radius: 0 8px 8px 0; background: transparent; }
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-tools button:hover { background: #ffffff08; }
 .home-header-tools button:focus-visible { outline: 1px solid #a6afb3; outline-offset: -3px; }
-:is(.new-home-preview, .project-home-active) .home-header-avatar {
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-avatar {
   width: 40px;
   height: 40px;
   padding: 0;
@@ -49,14 +49,22 @@
   border-radius: 50%;
   overflow: hidden;
 }
-:is(.new-home-preview, .project-home-active) .home-header-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+:is(.new-home-preview, .project-home-active, .account-area-active) .home-header-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .project-credit-cart { display: none; }
-.project-home-active .project-credit-cart { display: block; }
-.project-home-active .home-header-credits .credit-divider { display: block; }
+:is(.project-home-active, .account-area-active) .project-credit-cart { display: block; }
+:is(.project-home-active, .account-area-active) .home-header-credits .credit-divider { display: block; }
+/* Account pages reuse only the right-hand quick actions; left navigation is preserved. */
+.account-area-active .topbar { padding-right: 24px; }
+.account-area-active .home-header-actions { color: #ffffffe6; font-family: "PingFang SC", MiSans, "Helvetica Neue", Arial, sans-serif; }
+.account-area-active .home-header-actions button { font-family: inherit; line-height: normal; }
+.account-area-active .topbar-actions > :is(.activity-link-button, .link-button) { display: none; }
 @media (max-width: 700px) {
+  .account-area-active .topbar { padding-right: 16px; }
+  .account-area-active .topbar .brand-wordmark { display: none; }
+  body.account-area-active .home-header-actions { gap: 8px; }
   .home-header-book { width: 32px; height: 32px; }
-  :is(.new-home-preview, .project-home-active) .home-header-credits { height: 32px; padding: 0 10px; font-size: 12px; }
-  :is(.new-home-preview, .project-home-active) .home-header-credits .credit-divider { margin: 0 8px; }
-  :is(.new-home-preview, .project-home-active) .home-header-notification { width: 32px; height: 32px; }
-  :is(.new-home-preview, .project-home-active) .home-header-avatar { width: 32px; height: 32px; }
+  :is(.new-home-preview, .project-home-active, .account-area-active) .home-header-credits { height: 32px; padding: 0 10px; font-size: 12px; }
+  :is(.new-home-preview, .project-home-active, .account-area-active) .home-header-credits .credit-divider { margin: 0 8px; }
+  :is(.new-home-preview, .project-home-active, .account-area-active) .home-header-notification { width: 32px; height: 32px; }
+  :is(.new-home-preview, .project-home-active, .account-area-active) .home-header-avatar { width: 32px; height: 32px; }
 }

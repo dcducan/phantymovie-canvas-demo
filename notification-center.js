@@ -4,7 +4,11 @@
   if (!trigger) return;
   const isPreview = new URLSearchParams(location.search).get('preview') === 'notifications';
   const storageKey = 'phanty-notification-center-read-v1';
+  // Display-only examples: send renewal notice at chargeAt - 3 days when auto-renew is on;
+  // send expiry notice at expiresAt - 3 days when auto-renew is off. No scheduler or payment service.
   const updates = [
+    { id: 'membership-renewal-reminder-20261215', title: '连续包月将于 3 天后续费', sentAt: '2026-12-15T18:46:00+08:00', summary: '个人进阶版将于 12 月 18 日自动续费，扣款金额 ¥899。如需取消，请在扣款前关闭自动续费。', body: '你的个人进阶版连续包月将于 3 天后自动续费。\n\n续费时间：2026 年 12 月 18 日 18:46\n扣款金额：¥899\n续费时长：30 天\n\n续费成功后继续享受个人进阶版权益，待生效会员的剩余时长保持不变。\n\n如需取消本次续费，请在扣款前前往账户管理，点击当前会员旁的问号，在「连续包月中」后选择「取消」并确认。取消后，已购买的会员时长不受影响。', link: './index.html?from=new-home#/account-management' },
+    { id: 'membership-expiry-reminder-20261215', title: '会员将于 3 天后到期', sentAt: '2026-12-15T18:46:00+08:00', summary: '个人进阶版将于 12 月 18 日到期，当前未开启自动续费。你可前往充值中心续费。', body: '你的个人进阶版会员将于 3 天后到期，当前未开启自动续费。\n\n到期时间：2026 年 12 月 18 日 18:46\n\n如需继续享受个人进阶版权益，可前往充值中心续费。\n\n到期后，如有待生效的低等级会员，将继续使用其剩余时长；如无其他有效会员，将停止享受会员权益。已有星钻保留，不会清空。', link: './new-home.html#/membership' },
     { id: 'release-2.5.0', link: '#/projects', title: '📢 PhanthyMovie V2.5.0版本更新通知', sentAt: '2026-09-16T10:00:00+08:00', summary: '更新日期：2026 年 09 月 16 日 【新增功能】角色设定图：根据角色描述生成角色外貌、服装、气质及关键特征设定图。', body: '【新增功能】\n角色设定图：根据角色描述生成角色外貌、服装、气质及关键特征设定图，为后续创作提供统一参考。\n场景设定图：根据场景描述生成空间环境、氛围、风格及关键元素设定图，可作为分镜和视频生成参考。\n产品设定图：根据产品描述生成产品外观、材质、角度及使用场景设定图，支持广告与电商内容创作。\n电影级光影校正：对图片进行电影感光影优化，调整明暗关系、氛围、色调与主体层次。\n故事板生成：将 10–15 秒剧情整理为适合视频生成的连续分镜。\n调度故事板：生成包含动作线、镜头、运镜、机位及衔接提示的中文分镜，提升视频创作效率。\n生成历史优化：统一平台内各创作入口和内容，方便查看项目内生成、编辑及处理过的图片、视频与音频资源。\n欢迎前往画布页面体验新能力，使用过程中遇到问题欢迎点击您的头像，及时添加并联系在线客服反馈！' },
     { id: 'release-2.4.5', title: '📢 PhanthyMovie V2.4.5 版本更新通知', sentAt: '2026-09-09T10:00:00+08:00', summary: '更新日期：2026 年 09 月 09 日 【新增】 1.音色库 / 音色克隆：新增预置音色与音色克隆能力。', body: '【新增】\n音色库 / 音色克隆：新增预置音色与音色克隆能力。' },
     { id: 'release-2.4.4', title: '📢 PhanthyMovie V2.4.4 版本更新通知', sentAt: '2026-09-02T10:00:00+08:00', summary: '更新日期：2026 年 09 月 02 日 【新增功能】SD 2.0 Mini 生视频模型：新增 SD 2.0 Mini 视频生成模型。', body: '【新增功能】\nSD 2.0 Mini 生视频模型：新增 SD 2.0 Mini 视频生成模型。' },

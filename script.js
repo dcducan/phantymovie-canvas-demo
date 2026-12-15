@@ -9873,23 +9873,7 @@ accountBackTrigger?.addEventListener("click", (event) => {
   window.location.hash = accountReturnRoute;
 });
 
-brandHomeTrigger?.addEventListener("click", () => {
-  if (document.body.classList.contains("project-home-active")) {
-    returnToNewHome();
-    return;
-  }
-  document.querySelectorAll(".modal-backdrop.is-open").forEach((modal) => closeModal(modal));
-  closeCanvasPopups();
-  state.currentView = "home";
-  state.currentProjectId = null;
-  state.currentCanvasId = null;
-  state.batchMode = false;
-  state.selectedIds.clear();
-  state.activeMenuId = null;
-  state.creatorVideoMenuId = null;
-  state.avatarOpen = false;
-  renderGrid();
-});
+brandHomeTrigger?.addEventListener("click", returnToNewHome);
 
 homeView?.addEventListener("click", (event) => {
   const promoCard = event.target.closest("[data-promo-card]");

@@ -19,7 +19,11 @@
     panel.querySelector('.avatar-profile img').alt = profile.nickname || 'Sunny';
     panel.querySelector('.avatar-name-row strong').textContent = profile.nickname || 'Sunny';
     panel.querySelector('.avatar-profile > div > span').textContent = sub ? (profile.account || 'phanthymovie-003@phantymovie.com') : (profile.phone || profile.email || '13800000000').replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
-    panel.querySelector('.avatar-stat-card strong').textContent = profile.membership || '个人标准版';
+    const membershipPreview = window.MembershipPreview?.getProfile();
+    const membershipCard = panel.querySelector('.avatar-stat-card');
+    if (membershipPreview && membershipPreview.membershipSchedule.current.days <= 0) {
+      membershipCard.innerHTML = '<div><strong>未开通会员</strong><span>未开通</span></div>';
+    } else AccountUI.syncMembershipCard(membershipCard, membershipPreview || profile);
     panel.querySelector('.avatar-enterprise-badge').hidden = sub || profile.enterpriseDiscount === false;
     panel.querySelector('.avatar-notice').hidden = sub || dismissedNotice || profile.passwordSet === true;
     panel.querySelectorAll('.avatar-view-switch button').forEach(button => button.setAttribute('aria-pressed', String((button.dataset.view === 'sub') === sub)));
@@ -42,7 +46,7 @@
     const credits = document.querySelector('.top-actions .credits span');
     if (credits) {
       credits.textContent = sub ? balances[0].querySelector('strong').textContent : number(profile.credits ?? 2000);
-      credits.closest('button').setAttribute('aria-label', `星钻余额 ${credits.textContent}，${sub ? '申请星钻' : '充值中心'}`);
+      credits.closest('button').setAttribute('aria-label', `星钻余额 ${credits.textContent}，会员超市`);
     }
   }
   function close(restoreFocus = false) {
@@ -71,7 +75,7 @@
     sync();
   }).catch(() => { trigger.addEventListener('click', () => { document.getElementById('home-toast').textContent = '账号菜单载入失败，请刷新后重试'; document.getElementById('home-toast').hidden = false; }, { once: true }); });
   trigger.addEventListener('click', () => { if (!panel) return; if (!layer.hidden) return close(); sync(); layer.hidden = false; trigger.setAttribute('aria-expanded', 'true'); });
-  document.querySelector('.top-actions .credits')?.addEventListener('click', () => navigate(isSub() ? '/account-settings' : '/account-management', 'recharge'));
+  document.querySelector('.top-actions .credits')?.addEventListener('click', () => { location.hash = '/membership'; });
   panelEvent();
   function panelEvent() {
     layer.addEventListener('click', event => {
@@ -93,6 +97,8 @@
   }
   document.addEventListener('click', event => { if (!layer.hidden && !layer.contains(event.target) && !trigger.contains(event.target)) close(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !layer.hidden) close(true); });
-  window.addEventListener('hashchange', () => close());
+  window.addEventListener('hashchange', () => { close(); sync(); });
+  window.addEventListener('membership-preview-change', sync);
+  window.addEventListener('membership-renewal-cancelled', sync);
   window.addEventListener('pageshow', sync);
 })();
